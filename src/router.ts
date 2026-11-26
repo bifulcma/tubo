@@ -1,4 +1,4 @@
-import { AiProvider, Periodo } from './types';
+import { AiProvider, AI_PROVIDERS, Periodo } from './types';
 import { isPeriodo } from './periodo';
 
 /**
@@ -23,7 +23,7 @@ export type Route =
 
 export type PageName = Route['page'];
 
-const AI_VALIDE = ['nemotron', 'claude', 'argon'];
+const AI_VALIDE = Object.keys(AI_PROVIDERS);
 
 export function parseHash(hash: string): Route {
   const h = (hash || '').replace(/^#/, '').replace(/^\/?/, '/');

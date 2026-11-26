@@ -1,4 +1,4 @@
-import { AppSettings, HistoryEntry, VideoItem, AiProvider, Periodo, SavedSearch } from './types';
+import { AppSettings, HistoryEntry, VideoItem, AiProvider, AI_PROVIDERS, Periodo, SavedSearch } from './types';
 import { FAMIGLIA, SEGNAPOSTO_CHIAVE, PONTE_FAMIGLIA } from './famiglia';
 
 export const DEFAULT_BRIDGE_URL: string = '';
@@ -112,7 +112,7 @@ export function loadSelectedAi(fallback: AiProvider = 'nemotron'): AiProvider {
     if (stored === 'qwen' || stored === 'gemma') {
       return 'nemotron';
     }
-    if (stored && ['nemotron', 'claude', 'argon'].includes(stored)) {
+    if (stored && Object.keys(AI_PROVIDERS).includes(stored)) {
       return stored as AiProvider;
     }
   } catch {

@@ -1,5 +1,5 @@
 import { FAMIGLIA } from './famiglia';
-export type AiProvider = 'nemotron' | 'claude' | 'argon';
+export type AiProvider = 'nemotron' | 'inkling' | 'claude' | 'argon';
 
 export interface AiProviderConfig {
   id: AiProvider;
@@ -16,7 +16,7 @@ export function nomeCompletoAi(p: AiProviderConfig): string {
 }
 
 /** Le AI di TuboF (Ollama Cloud sul server di Vercel): stessi id, modelli diversi. */
-const AI_FAMIGLIA: Record<AiProvider, AiProviderConfig> = {
+const AI_FAMIGLIA: Partial<Record<AiProvider, AiProviderConfig>> = {  // TuboF: niente Inkling (è solo sullo Studio)
   nemotron: {
     id: 'nemotron',
     name: 'Nemotron 3 Super',
@@ -52,6 +52,14 @@ const AI_TUBO: Record<AiProvider, AiProviderConfig> = {
     isLocal: true,
     badge: 'Locale',
   },
+  inkling: {
+    id: 'inkling',
+    name: 'Inkling 2 Mini',
+    description: 'Inkling 2 Mini via Ollama: privato, nessun costo, più rapido di Nemotron',
+    shortDescription: 'locale sul Mac Studio, rapido',
+    isLocal: true,
+    badge: 'Locale',
+  },
   claude: {
     id: 'claude',
     name: 'Claude',
@@ -70,7 +78,7 @@ const AI_TUBO: Record<AiProvider, AiProviderConfig> = {
   },
 };
 
-export const AI_PROVIDERS: Record<AiProvider, AiProviderConfig> = FAMIGLIA ? AI_FAMIGLIA : AI_TUBO;
+export const AI_PROVIDERS = (FAMIGLIA ? AI_FAMIGLIA : AI_TUBO) as Record<AiProvider, AiProviderConfig>;
 
 export interface VideoItem {
   id: string;
