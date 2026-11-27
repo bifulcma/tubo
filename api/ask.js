@@ -7,6 +7,8 @@ const MODELLI = {
   nemotron: process.env.MODELLO_NEMOTRON || 'nemotron-3-super',
   claude: process.env.MODELLO_CLAUDE || 'glm-5.3',
   argon: process.env.MODELLO_ARGON || 'deepseek-v4.1-flash',
+  glm: process.env.MODELLO_CLAUDE || 'glm-5.3',
+  flash: process.env.MODELLO_ARGON || 'deepseek-v4.1-flash',
 };
 const MAX_CARATTERI = 400_000;
 
@@ -23,7 +25,8 @@ export default {
     // Per l'amministratore, se PONTE_URL e PONTE_TOKEN sono configurati, inoltra al ponte dello Studio
     const ponteUrl = (process.env.PONTE_URL || '').trim().replace(/\/+$/, '');
     const ponteToken = (process.env.PONTE_TOKEN || '').trim();
-    const usaPonte = Boolean(io.admin && ponteUrl && ponteToken);
+    const PROVIDER_CLOUD_ADMIN = ['glm', 'flash'];
+    const usaPonte = Boolean(io.admin && ponteUrl && ponteToken && !PROVIDER_CLOUD_ADMIN.includes(b?.provider));
 
     if (usaPonte) {
       const PROVIDER_STUDIO = ['nemotron', 'inkling', 'claude', 'argon'];

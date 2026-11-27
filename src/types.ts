@@ -1,5 +1,5 @@
 import { FAMIGLIA } from './famiglia';
-export type AiProvider = 'nemotron' | 'inkling' | 'claude' | 'argon';
+export type AiProvider = 'nemotron' | 'inkling' | 'claude' | 'argon' | 'glm' | 'flash';
 
 export interface AiProviderConfig {
   id: AiProvider;
@@ -43,7 +43,7 @@ const AI_FAMIGLIA: Partial<Record<AiProvider, AiProviderConfig>> = {  // TuboF: 
   },
 };
 
-const AI_TUBO: Record<AiProvider, AiProviderConfig> = {
+const AI_TUBO: Pick<Record<AiProvider, AiProviderConfig>, 'nemotron' | 'inkling' | 'claude' | 'argon'> = {
   nemotron: {
     id: 'nemotron',
     name: 'Nemotron 3.5',
@@ -78,12 +78,33 @@ const AI_TUBO: Record<AiProvider, AiProviderConfig> = {
   },
 };
 
+/** Per l'admin in TuboF: i 4 modelli dello Studio più i 2 veloci su Ollama Cloud. */
+const AI_ADMIN_STUDIO: Record<AiProvider, AiProviderConfig> = {
+  ...AI_TUBO,
+  glm: {
+    id: 'glm',
+    name: 'GLM 5.3',
+    description: 'GLM 5.3 via Ollama Cloud: accurato e veloce',
+    shortDescription: 'Ollama Cloud, accurato',
+    isLocal: false,
+    badge: 'Cloud',
+  },
+  flash: {
+    id: 'flash',
+    name: 'DeepSeek Flash',
+    description: 'DeepSeek V4.1 Flash via Ollama Cloud: rapidissimo',
+    shortDescription: 'Ollama Cloud, rapidissimo',
+    isLocal: false,
+    badge: 'Cloud',
+  },
+};
+
 export const AI_PROVIDERS = { ...(FAMIGLIA ? AI_FAMIGLIA : AI_TUBO) } as Record<AiProvider, AiProviderConfig>;
 
-/** In TuboF, quando entra l'admin con il ponte dello Studio configurato, sblocca tutti e 4 i modelli dello Studio. */
+/** In TuboF, quando entra l'admin con il ponte dello Studio configurato, sblocca i 4 modelli dello Studio più GLM 5.3 e DeepSeek Flash. */
 export function impostaModelliStudio(attivo: boolean): void {
   if (!FAMIGLIA) return;
-  const sorgente = (attivo ? AI_TUBO : AI_FAMIGLIA) as Record<AiProvider, AiProviderConfig>;
+  const sorgente = (attivo ? AI_ADMIN_STUDIO : AI_FAMIGLIA) as Record<AiProvider, AiProviderConfig>;
   for (const k of Object.keys(AI_PROVIDERS) as AiProvider[]) delete AI_PROVIDERS[k];
   Object.assign(AI_PROVIDERS, sorgente);
 }

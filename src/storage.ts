@@ -75,9 +75,9 @@ export function loadSettings(): AppSettings {
     const raw = getStorageItem(SETTINGS_KEY);
     if (!raw) return conChiaviFamiglia(DEFAULT_SETTINGS);
     const parsed = JSON.parse(raw);
-    const def = (parsed.defaultProvider === 'qwen' || parsed.defaultProvider === 'gemma')
-      ? 'nemotron'
-      : (parsed.defaultProvider || 'nemotron');
+    const def = (parsed.defaultProvider && Object.keys(AI_PROVIDERS).includes(parsed.defaultProvider))
+      ? parsed.defaultProvider
+      : 'nemotron';
     return conChiaviFamiglia({
       ...DEFAULT_SETTINGS,
       ...parsed,
