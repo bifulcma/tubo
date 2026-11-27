@@ -23,8 +23,6 @@ export type Route =
 
 export type PageName = Route['page'];
 
-const AI_VALIDE = Object.keys(AI_PROVIDERS);
-
 export function parseHash(hash: string): Route {
   const h = (hash || '').replace(/^#/, '').replace(/^\/?/, '/');
   const [path, qs = ''] = h.split('?');
@@ -38,7 +36,7 @@ export function parseHash(hash: string): Route {
       if (!q) return { page: 'home' };
       const ai = params.get('ai') || '';
       const periodo = params.get('periodo') || '';
-      const r: Route = AI_VALIDE.includes(ai) ? { page: 'search', q, ai: ai as AiProvider } : { page: 'search', q };
+      const r: Route = Object.keys(AI_PROVIDERS).includes(ai) ? { page: 'search', q, ai: ai as AiProvider } : { page: 'search', q };
       if (isPeriodo(periodo) && periodo !== 'auto') r.periodo = periodo;
       return r;
     }

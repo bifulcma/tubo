@@ -28,6 +28,7 @@ export interface UtenteFamiglia {
   email: string;
   nome: string;
   admin: boolean;
+  ponteStudio?: boolean;
   /** uso di oggi e limiti (unità YouTube; una ricerca YouTube = 100) */
   uso?: { unita: number; limiteUnita: number; ai: number; limiteAi: number };
 }

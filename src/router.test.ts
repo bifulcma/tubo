@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseHash, buildHash, shareUrl } from './router';
+import { AI_PROVIDERS } from './types';
 
 describe('router (indirizzi per pagina)', () => {
   it('riconosce tutte le pagine', () => {
@@ -31,5 +32,13 @@ describe('router (indirizzi per pagina)', () => {
   it('il link da condividere punta alla pagina del video dentro Tubo', () => {
     expect(shareUrl({ page: 'watch', id: 'abc' }, { origin: 'https://bifulcma.github.io', pathname: '/tubo/' }))
       .toBe('https://bifulcma.github.io/tubo/#/video/abc');
+  });
+
+  it('riconosce i provider aggiunti dinamicamente a AI_PROVIDERS', () => {
+    const prev = AI_PROVIDERS.inkling;
+    delete (AI_PROVIDERS as Record<string, unknown>).inkling;
+    expect(parseHash('#/cerca?q=test&ai=inkling')).toEqual({ page: 'search', q: 'test' });
+    AI_PROVIDERS.inkling = prev;
+    expect(parseHash('#/cerca?q=test&ai=inkling')).toEqual({ page: 'search', q: 'test', ai: 'inkling' });
   });
 });

@@ -42,6 +42,11 @@ export function AccountFamiglia() {
           <div className="text-sm">
             <div className="font-semibold text-white light:text-slate-900">{utente.nome}{utente.admin ? ' · amministratore' : ''}</div>
             <div className="text-slate-400">{utente.email}</div>
+            {utente.ponteStudio && (
+              <div className="mt-1 text-xs font-medium text-emerald-400">
+                Collegato al ponte del Mac Studio (Nemotron 3.5, Inkling 2 Mini, Claude, Argon + ricerca web)
+              </div>
+            )}
           </div>
           <button type="button" onClick={esci} className={piccolo}><LogOut className="w-3.5 h-3.5" /> Esci</button>
         </div>

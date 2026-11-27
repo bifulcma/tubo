@@ -78,7 +78,15 @@ const AI_TUBO: Record<AiProvider, AiProviderConfig> = {
   },
 };
 
-export const AI_PROVIDERS = (FAMIGLIA ? AI_FAMIGLIA : AI_TUBO) as Record<AiProvider, AiProviderConfig>;
+export const AI_PROVIDERS = { ...(FAMIGLIA ? AI_FAMIGLIA : AI_TUBO) } as Record<AiProvider, AiProviderConfig>;
+
+/** In TuboF, quando entra l'admin con il ponte dello Studio configurato, sblocca tutti e 4 i modelli dello Studio. */
+export function impostaModelliStudio(attivo: boolean): void {
+  if (!FAMIGLIA) return;
+  const sorgente = (attivo ? AI_TUBO : AI_FAMIGLIA) as Record<AiProvider, AiProviderConfig>;
+  for (const k of Object.keys(AI_PROVIDERS) as AiProvider[]) delete AI_PROVIDERS[k];
+  Object.assign(AI_PROVIDERS, sorgente);
+}
 
 export interface VideoItem {
   id: string;

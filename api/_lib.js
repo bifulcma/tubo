@@ -135,8 +135,10 @@ export async function consuma(utente, cosa, quanto) {
 
 export function pubblico(utente, uso) {
   const l = limiti(utente);
+  const ponteConfigurato = Boolean((process.env.PONTE_URL || '').trim() && (process.env.PONTE_TOKEN || '').trim());
   return {
     email: utente.email, nome: utente.nome, admin: !!utente.admin,
+    ponteStudio: !!(utente.admin && ponteConfigurato),
     uso: uso ? { unita: uso.unita, limiteUnita: l.unita, ai: uso.ai, limiteAi: l.ai } : undefined,
   };
 }

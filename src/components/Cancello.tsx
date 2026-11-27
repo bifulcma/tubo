@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode, type FormEvent } from 'react';
 import { conto, codiceDaIndirizzo, type UtenteFamiglia } from '../famiglia';
+import { impostaModelliStudio } from '../types';
 
 /**
  * TuboF: prima di mostrare l'app controlla l'accesso.
@@ -18,10 +19,16 @@ export function Cancello({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    conto.io().then((r) => setUtente(r.utente)).catch((e) => { setUtente(null); setErroreRete(e.message); });
+    conto.io()
+      .then((r) => {
+        impostaModelliStudio(Boolean(r.utente?.ponteStudio));
+        setUtente(r.utente);
+      })
+      .catch((e) => { setUtente(null); setErroreRete(e.message); });
   }, []);
 
   const entrato = (u: UtenteFamiglia) => {
+    impostaModelliStudio(Boolean(u.ponteStudio));
     setUtente(u);
     if (codice) { window.location.hash = '#/'; setCodice(null); }
   };

@@ -19,6 +19,75 @@ export default {
 
     let b;
     try { b = await req.json(); } catch { return errore('Richiesta non valida'); }
+
+    // Per l'amministratore, se PONTE_URL e PONTE_TOKEN sono configurati, inoltra al ponte dello Studio
+    const ponteUrl = (process.env.PONTE_URL || '').trim().replace(/\/+$/, '');
+    const ponteToken = (process.env.PONTE_TOKEN || '').trim();
+    const usaPonte = Boolean(io.admin && ponteUrl && ponteToken);
+
+    if (usaPonte) {
+      const PROVIDER_STUDIO = ['nemotron', 'inkling', 'claude', 'argon'];
+      const provider = PROVIDER_STUDIO.includes(b?.provider) ? b.provider : 'nemotron';
+      const system = typeof b?.system === 'string' ? b.system.replace(/\0/g, '') : '';
+      const msgsPonte = (Array.isArray(b?.messages) ? b.messages : [])
+        .filter((m) => m && (m.role === 'user' || m.role === 'assistant'))
+        .map((m) => ({ role: m.role, content: String(m.content ?? '').replace(/\0/g, '') }));
+      if (!msgsPonte.length || msgsPonte[msgsPonte.length - 1].role !== 'user' || !msgsPonte[msgsPonte.length - 1].content.trim()) {
+        return errore('Manca la domanda.');
+      }
+      const totCar = system.length + msgsPonte.reduce((n, m) => n + m.content.length, 0);
+      if (totCar > MAX_CARATTERI) return errore('Testo troppo lungo.', 413);
+      if (!(await consuma(io, 'ai', 1))) {
+        return errore('Hai finito le risposte AI di oggi: riprova domani.', 429);
+      }
+      let pRes;
+      try {
+        pRes = await fetch(`${ponteUrl}/ask`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ponteToken}` },
+          body: JSON.stringify({
+            provider,
+            model: typeof b?.model === 'string' ? b.model : '',
+            system,
+            messages: msgsPonte,
+            web: Boolean(b?.web),
+          }),
+          signal: req.signal,
+        });
+      } catch (e) {
+        if (e?.name === 'AbortError') throw e;
+        return errore('Il Mac Studio non è raggiungibile dal ponte. Controlla che lo Studio sia acceso.', 502);
+      }
+      if (!pRes.ok) {
+        if (pRes.status === 401 || pRes.status === 403) {
+          return errore('Il ponte dello Studio ha rifiutato il token configurato sul server.', 502);
+        }
+        let detail = '';
+        try {
+          const rawErr = await pRes.text();
+          try {
+            const parsedErr = JSON.parse(rawErr);
+            detail = String(parsedErr?.error || parsedErr?.message || '');
+          } catch {
+            detail = rawErr;
+          }
+          detail = detail.trim().slice(0, 300);
+        } catch { /* niente */ }
+        return errore(detail || `Errore del ponte dello Studio (${pRes.status})`, pRes.status >= 400 && pRes.status < 600 ? pRes.status : 502);
+      }
+      if (!pRes.body) {
+        return errore('Risposta vuota dal ponte dello Studio.', 502);
+      }
+      return new Response(pRes.body, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Accel-Buffering': 'no',
+        },
+      });
+    }
+
     // la ricerca in rete qui non c'è: l'app riprova da sola senza (risultato «dedotto»)
     if (b?.web) return errore('Ricerca in rete non disponibile in TuboF.', 400);
     const messaggi = Array.isArray(b?.messages) ? b.messages : [];
