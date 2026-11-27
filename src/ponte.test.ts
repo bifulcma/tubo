@@ -151,6 +151,7 @@ describe('trascrizione', () => {
     expect(segs).toEqual([{ t: 1, s: 'ciao' }]);
     expect(fetchFn.mock.calls[0][0]).toBe('https://ponte.esempio.ts.net:8443/trascrizione?v=abc12345678');
     expect(fetchFn.mock.calls[0][1].headers.Authorization).toBe('Bearer x');
+    expect(fetchFn.mock.calls[0][1].credentials).toBe('same-origin');
   });
 
   it('spiega quando il video non ha sottotitoli', async () => {

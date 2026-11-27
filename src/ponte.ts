@@ -239,6 +239,7 @@ export async function fetchTranscript(opts: {
   const res = await fetchFn(`${normalizeBridgeUrl(bridgeUrl)}/trascrizione?v=${encodeURIComponent(videoId)}`, {
     method: 'GET',
     headers: { Authorization: `Bearer ${token.trim()}` },
+    credentials: 'same-origin',
     signal,
   });
   let data: any = {};

@@ -421,6 +421,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Versione personale / Copia statica */}
+      <div className="p-6 rounded-2xl bg-slate-900/40 border border-slate-800/80 light:bg-slate-50 light:border-slate-200 space-y-1">
+        <h3 className="font-bold text-sm text-slate-300 light:text-slate-700">
+          Copia statica (senza le API AI)
+        </h3>
+        <p className="text-xs text-slate-400 light:text-slate-500 leading-relaxed">
+          Versione personale di Tubo con chiavi private in localStorage o modalità dimostrazione:{' '}
+          <a
+            href="https://bifulcma.github.io/tubo/"
+            target="_blank"
+            rel="noreferrer"
+            className="text-indigo-400 hover:text-indigo-300 underline font-medium"
+          >
+            https://bifulcma.github.io/tubo/
+          </a>
+        </p>
+      </div>
     </div>
   );
 };
