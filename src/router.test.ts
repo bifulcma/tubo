@@ -35,16 +35,20 @@ describe('router (indirizzi per pagina)', () => {
   });
 
   it('riconosce i provider aggiunti dinamicamente a AI_PROVIDERS', () => {
-    const prev = AI_PROVIDERS.inkling;
+    const prevInk = AI_PROVIDERS.inkling;
+    const prevGlm = AI_PROVIDERS.glm;
+    const prevFlash = AI_PROVIDERS.flash;
     delete (AI_PROVIDERS as Record<string, unknown>).inkling;
-    expect(parseHash('#/cerca?q=test&ai=inkling')).toEqual({ page: 'search', q: 'test' });
-    AI_PROVIDERS.inkling = prev;
-    expect(parseHash('#/cerca?q=test&ai=inkling')).toEqual({ page: 'search', q: 'test', ai: 'inkling' });
-    AI_PROVIDERS.glm = { ...prev, id: 'glm', name: 'GLM 5.3', isLocal: false, badge: 'Cloud' };
-    AI_PROVIDERS.flash = { ...prev, id: 'flash', name: 'DeepSeek Flash', isLocal: false, badge: 'Cloud' };
-    expect(parseHash('#/cerca?q=test&ai=glm')).toEqual({ page: 'search', q: 'test', ai: 'glm' });
-    expect(parseHash('#/cerca?q=test&ai=flash')).toEqual({ page: 'search', q: 'test', ai: 'flash' });
     delete (AI_PROVIDERS as Record<string, unknown>).glm;
     delete (AI_PROVIDERS as Record<string, unknown>).flash;
+    expect(parseHash('#/cerca?q=test&ai=inkling')).toEqual({ page: 'search', q: 'test' });
+    expect(parseHash('#/cerca?q=test&ai=glm')).toEqual({ page: 'search', q: 'test' });
+    expect(parseHash('#/cerca?q=test&ai=flash')).toEqual({ page: 'search', q: 'test' });
+    AI_PROVIDERS.inkling = prevInk;
+    AI_PROVIDERS.glm = prevGlm;
+    AI_PROVIDERS.flash = prevFlash;
+    expect(parseHash('#/cerca?q=test&ai=inkling')).toEqual({ page: 'search', q: 'test', ai: 'inkling' });
+    expect(parseHash('#/cerca?q=test&ai=glm')).toEqual({ page: 'search', q: 'test', ai: 'glm' });
+    expect(parseHash('#/cerca?q=test&ai=flash')).toEqual({ page: 'search', q: 'test', ai: 'flash' });
   });
 });
