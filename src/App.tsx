@@ -11,6 +11,7 @@ import {
 import {
   loadSettings,
   saveSettings,
+  restoreSettingsBackup,
   loadSelectedAi,
   saveSelectedAi,
   loadHistory,
@@ -43,6 +44,18 @@ import { SettingsView } from './views/SettingsView';
 
 export default function App() {
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
+
+  useEffect(() => {
+    let attivo = true;
+    restoreSettingsBackup()
+      .then((restored) => {
+        if (attivo && restored) {
+          setSettings(restored);
+        }
+      })
+      .catch(() => {});
+    return () => { attivo = false; };
+  }, []);
   const [selectedAi, setSelectedAi] = useState<AiProvider>(() =>
     loadSelectedAi(loadSettings().defaultProvider)
   );

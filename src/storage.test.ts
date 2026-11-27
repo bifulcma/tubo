@@ -140,3 +140,47 @@ describe('chat video', () => {
     expect(loadVideoChat('vid-1')).toEqual([]);
   });
 });
+
+
+describe('salvataggio affidabile delle impostazioni', () => {
+  it('libera le cache se localStorage è pieno e riesce a salvare il token', async () => {
+    const { saveSettings, loadSettings, lastSettingsSavePersisted, CACHE_RICERCHE_YT } = await import('./storage');
+    const store = new Map<string, string>([[CACHE_RICERCHE_YT, 'vecchia-cache']]);
+    const orig = (globalThis as any).localStorage;
+    (globalThis as any).localStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        if (k === 'tubo_settings_v1' && store.has(CACHE_RICERCHE_YT)) {
+          throw new Error('QuotaExceededError');
+        }
+        store.set(k, v);
+      },
+      removeItem: (k: string) => { store.delete(k); },
+    };
+    try {
+      saveSettings({ youtubeApiKey: 'yt-ok', bridgeToken: 'tok-ok' });
+      expect(lastSettingsSavePersisted()).toBe(true);
+      expect(store.has(CACHE_RICERCHE_YT)).toBe(false);
+      expect(loadSettings().bridgeToken).toBe('tok-ok');
+    } finally {
+      (globalThis as any).localStorage = orig;
+    }
+  });
+
+  it('segna lastSettingsSavePersisted=false senza crash se localStorage rifiuta sempre', async () => {
+    const { saveSettings, lastSettingsSavePersisted } = await import('./storage');
+    const orig = (globalThis as any).localStorage;
+    (globalThis as any).localStorage = {
+      getItem: () => null,
+      setItem: () => { throw new Error('QuotaExceededError'); },
+      removeItem: () => {},
+    };
+    try {
+      const saved = saveSettings({ bridgeToken: 'solo-ram' });
+      expect(lastSettingsSavePersisted()).toBe(false);
+      expect(saved.bridgeToken).toBe('solo-ram');
+    } finally {
+      (globalThis as any).localStorage = orig;
+    }
+  });
+});

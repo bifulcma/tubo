@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Settings,
   Key,
@@ -16,7 +16,7 @@ import {
 import { AiProvider, AI_PROVIDERS, AppSettings, LINGUE, nomeCompletoAi } from '../types';
 import { FAMIGLIA } from '../famiglia';
 import { AccountFamiglia } from '../components/AccountFamiglia';
-import { DEFAULT_BRIDGE_URL } from '../storage';
+import { DEFAULT_BRIDGE_URL, lastSettingsSavePersisted } from '../storage';
 import { askBridge } from '../ponte';
 
 interface SettingsViewProps {
@@ -45,11 +45,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [showApiKey, setShowApiKey] = useState(false);
   const [showBridgeToken, setShowBridgeToken] = useState(false);
 
-  const [saveStatus, setSaveStatus] = useState<string | null>(null);
+  const [saveStatus, setSaveStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [testStatus, setTestStatus] = useState<{ loading: boolean; success?: boolean; message?: string } | null>(null);
 
-  const handleSave = (e?: React.FormEvent) => {
-    e?.preventDefault();
+  useEffect(() => {
+    setYoutubeApiKey(settings.youtubeApiKey);
+    setBridgeUrl(settings.bridgeUrl || DEFAULT_BRIDGE_URL);
+    setBridgeToken(settings.bridgeToken);
+    setDefaultProvider(settings.defaultProvider);
+    setDemoMode(settings.demoMode);
+    setAiLanguage(settings.aiLanguage || 'it');
+    setVideoLanguages(settings.videoLanguages || []);
+  }, [settings]);
+
+  const commitSettings = () => {
     onSaveSettings({
       youtubeApiKey: youtubeApiKey.trim(),
       bridgeUrl: bridgeUrl.trim(),
@@ -59,11 +68,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       aiLanguage,
       videoLanguages,
     });
-    setSaveStatus('Impostazioni salvate con successo in localStorage!');
-    setTimeout(() => setSaveStatus(null), 3000);
+  };
+
+  const handleSave = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    commitSettings();
+    const ok = lastSettingsSavePersisted();
+    setSaveStatus(
+      ok
+        ? { ok: true, text: 'Impostazioni salvate sul dispositivo!' }
+        : {
+            ok: false,
+            text: 'Attenzione: il browser ha bloccato localStorage (navigazione privata o memoria piena). Le chiavi restano salvate solo per questa sessione.',
+          }
+    );
+    setTimeout(() => setSaveStatus(null), ok ? 3000 : 7000);
   };
 
   const handleTestBridge = async () => {
+    commitSettings();
     if (!bridgeUrl.trim()) {
       setTestStatus({ loading: false, success: false, message: 'Inserisci prima l’indirizzo del ponte.' });
       return;
@@ -167,8 +190,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="relative flex items-center">
             <input
               type={showApiKey ? 'text' : 'password'}
+              name="tubo-yt-key"
+              autoComplete="off"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
               value={youtubeApiKey}
               onChange={(e) => setYoutubeApiKey(e.target.value)}
+              onBlur={commitSettings}
               placeholder="es. AIzaSy..."
               className="w-full py-2.5 pl-3.5 pr-10 text-sm bg-slate-950 border border-slate-800 rounded-xl focus:border-indigo-500 focus:outline-none text-slate-100 light:bg-slate-50 light:border-slate-300 light:text-slate-900 font-mono"
             />
@@ -191,7 +220,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </h3>
           </div>
           <p className="text-xs text-slate-400 light:text-slate-500 leading-relaxed">
-            Indirizzo dell'endpoint e token Bearer per parlare con i modelli (Nemotron, Claude, Argon).
+            Indirizzo dell'endpoint e token Bearer per parlare con i modelli (Nemotron 3.5, Inkling 2 Mini, Claude, Argon, GLM 5.3, DeepSeek Flash).
           </p>
 
           <div className="space-y-3">
@@ -213,8 +242,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
               <input
                 type="text"
+                name="tubo-bridge-url"
+                autoComplete="off"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
                 value={bridgeUrl}
                 onChange={(e) => setBridgeUrl(e.target.value)}
+                onBlur={commitSettings}
                 placeholder="https://nome-mac.tailnet.ts.net:8443"
                 className="w-full py-2.5 px-3.5 text-sm bg-slate-950 border border-slate-800 rounded-xl focus:border-indigo-500 focus:outline-none text-slate-100 light:bg-slate-50 light:border-slate-300 light:text-slate-900 font-mono"
               />
@@ -227,8 +262,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="relative flex items-center">
                 <input
                   type={showBridgeToken ? 'text' : 'password'}
+                  name="tubo-bridge-token"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={bridgeToken}
                   onChange={(e) => setBridgeToken(e.target.value)}
+                  onBlur={commitSettings}
                   placeholder="Token segreto del ponte..."
                   className="w-full py-2.5 pl-3.5 pr-10 text-sm bg-slate-950 border border-slate-800 rounded-xl focus:border-indigo-500 focus:outline-none text-slate-100 light:bg-slate-50 light:border-slate-300 light:text-slate-900 font-mono"
                 />
@@ -375,9 +416,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </button>
 
           {saveStatus && (
-            <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1.5 animate-in fade-in">
-              <Check className="w-4 h-4" />
-              {saveStatus}
+            <span
+              className={`text-xs font-semibold flex items-center gap-1.5 animate-in fade-in ${
+                saveStatus.ok ? 'text-emerald-400' : 'text-amber-400'
+              }`}
+            >
+              {saveStatus.ok ? <Check className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
+              {saveStatus.text}
             </span>
           )}
         </div>
