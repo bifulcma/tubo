@@ -1,7 +1,8 @@
 // TuboF — Trascrizione dei video YouTube (GET /api/trascrizione?v=ID)
-// Estrae i sottotitoli tramite Innertube (client Android) e restituisce
-// segmenti nel formato { ok: true, segmenti: [{ t: secondi, s: testo }] }.
-// Memorizza nella cache di Vercel per 7 giorni.
+// 1. Prova prima il ponte dello Studio (PONTE_URL + PONTE_TOKEN), che usa un IP
+//    residenziale senza incorrere nei blocchi anti-bot di YouTube.
+// 2. Se non configurato o non raggiungibile, fa fallback su Innertube (client Android).
+// 3. Memorizza i segmenti estratti nella cache di Vercel per 7 giorni.
 import { json, errore, utenteDa, cache } from './_lib.js';
 
 function unescapeXml(str) {
@@ -28,11 +29,34 @@ export default {
 
     const chiaveCache = `sub:${vid}`;
     const inCache = await cache.get(chiaveCache).catch(() => null);
-    if (inCache && Array.isArray(inCache)) {
+    if (inCache && Array.isArray(inCache) && inCache.length > 0) {
       return json({ ok: true, segmenti: inCache });
     }
 
-    // Chiedi i dettagli del player e le tracce dei sottotitoli a Innertube (client Android)
+    // 1. Prova prima tramite il ponte dello Studio sul Mac
+    const ponteUrl = (process.env.PONTE_URL || '').trim().replace(/\/+$/, '');
+    const ponteToken = (process.env.PONTE_TOKEN || '').trim();
+    if (ponteUrl && ponteToken) {
+      try {
+        const pRes = await fetch(`${ponteUrl}/trascrizione?v=${encodeURIComponent(vid)}`, {
+          headers: { Authorization: `Bearer ${ponteToken}` },
+          signal: req.signal,
+        });
+        let pData = {};
+        try { pData = await pRes.json(); } catch {}
+        if (pRes.ok && Array.isArray(pData?.segmenti) && pData.segmenti.length > 0) {
+          await cache.set(chiaveCache, pData.segmenti, { ttl: 7 * 24 * 3600 }).catch(() => {});
+          return json({ ok: true, segmenti: pData.segmenti });
+        }
+        if (pRes.status === 404) {
+          return json({ ok: false, error: pData?.error || 'Questo video non ha sottotitoli.' }, 404);
+        }
+      } catch {
+        // Se il ponte ha problemi di rete, prosegui con il fallback
+      }
+    }
+
+    // 2. Fallback: chiedi i sottotitoli a Innertube (client Android)
     let r;
     try {
       r = await fetch('https://www.youtube.com/youtubei/v1/player', {
@@ -68,7 +92,6 @@ export default {
       return json({ ok: false, error: 'Questo video non ha sottotitoli.' }, 404);
     }
 
-    // Scegli la traccia migliore: lingua richiesta, poi italiano, poi inglese, altrimenti la prima disponibile
     const preferite = [sp.get('lang'), 'it', 'en'].filter(Boolean);
     let track = null;
     for (const l of preferite) {
