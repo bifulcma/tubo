@@ -17,7 +17,8 @@ export interface AskBridgeOptions {
   bridgeUrl: string;
   token: string;
   provider: AiProvider;
-  prompt: string;
+  prompt?: string;
+  messages?: BridgeMessage[];
   system?: string;
   model?: string;
   signal?: AbortSignal;
@@ -148,7 +149,8 @@ export async function askBridge(options: AskBridgeOptions): Promise<string> {
     bridgeUrl,
     token,
     provider,
-    prompt,
+    prompt = '',
+    messages,
     system = '',
     model = '',
     signal,
@@ -163,16 +165,23 @@ export async function askBridge(options: AskBridgeOptions): Promise<string> {
 
   const endpoint = `${normalizeBridgeUrl(bridgeUrl)}/ask`;
 
+  const payloadMessages: BridgeMessage[] = messages?.length
+    ? messages.map((m) => ({
+        role: m.role,
+        content: String(m.content ?? '').replace(/\0/g, ''),
+      }))
+    : [
+        {
+          role: 'user',
+          content: String(prompt ?? '').replace(/\0/g, ''),
+        },
+      ];
+
   const payload: AskBridgePayload = {
     provider,
     model,
-    system,
-    messages: [
-      {
-        role: 'user',
-        content: prompt,
-      },
-    ],
+    system: String(system ?? '').replace(/\0/g, ''),
+    messages: payloadMessages,
     web,
   };
 
@@ -267,6 +276,8 @@ export function transcriptToText(segs: TranscriptSegment[], maxChars = 120000): 
   }
   if (buf.length) righe.push(`[${mmss(inizio)}] ${buf.join(' ')}`);
   let out = righe.join('\n');
-  if (out.length > maxChars) out = out.slice(0, maxChars) + '\n[… trascrizione tagliata …]';
+  if (Number.isFinite(maxChars) && maxChars > 0 && out.length > maxChars) {
+    out = out.slice(0, maxChars) + '\n[… trascrizione tagliata …]';
+  }
   return out;
 }

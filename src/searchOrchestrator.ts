@@ -1,5 +1,5 @@
 import { AiProvider, AppSettings, ChannelDetails, Periodo, PlannedQuery, normalizzaLivello, SearchPlan, SearchStatus, VideoEvaluation, VideoItem, nomeLingua, testoRicerca } from './types';
-import { askBridge, fetchTranscript, transcriptToText } from './ponte';
+import { askBridge, fetchTranscript, transcriptToText, TranscriptSegment } from './ponte';
 import { mockAiEvaluateVideos, mockAiFetchVideos, mockAiPlanSearch } from './demo/mockAi';
 import { durataPerYouTube, fetchChannelDetails, fetchYouTubeVideoDetails, searchYouTubeVideos } from './youtube';
 import { applicaPeriodo, descriviDate, infoPeriodo, inizioPeriodo, isoGiorno, nelPeriodo, normalizzaData, ordinaRisultati, rfc3339 } from './periodo';
@@ -453,7 +453,7 @@ export async function executeAiSearch(params: RunSearchParams): Promise<VideoIte
 
 // L'AI (soprattutto Argon) a volte torna senza risposta: si riprova una volta.
 // Argon lavora nella cartella dei libri di Penna: gli si dice di non cercare file.
-const SOLO_TESTO = '\nNon usare strumenti e non cercare file: rispondi subito, solo dal testo che ti do qui.';
+export const SOLO_TESTO = '\nNon usare strumenti e non cercare file: rispondi subito, solo dal testo che ti do qui.';
 
 async function askConRiprova(o: Parameters<typeof askBridge>[0]): Promise<string> {
   try {
@@ -516,16 +516,31 @@ export interface TranscriptDigest {
   capitoli: { t: number; titolo: string }[];
 }
 
-const transcriptCache = new Map<string, string>();
+const transcriptSegmentsCache = new Map<string, TranscriptSegment[]>();
+
+export async function getTranscriptSegments(
+  videoId: string,
+  settings: AppSettings,
+  fetchFn?: typeof fetch,
+  signal?: AbortSignal
+): Promise<TranscriptSegment[]> {
+  const cached = transcriptSegmentsCache.get(videoId);
+  if (cached) return cached;
+  const segs = await fetchTranscript({
+    bridgeUrl: settings.bridgeUrl,
+    token: settings.bridgeToken,
+    videoId,
+    signal,
+    fetchFn,
+  });
+  if (!segs.length) throw new Error('Questo video non ha sottotitoli.');
+  transcriptSegmentsCache.set(videoId, segs);
+  return segs;
+}
 
 async function transcriptText(video: VideoItem, settings: AppSettings, fetchFn?: typeof fetch): Promise<string> {
-  const c = transcriptCache.get(video.id);
-  if (c) return c;
-  const segs = await fetchTranscript({ bridgeUrl: settings.bridgeUrl, token: settings.bridgeToken, videoId: video.id, fetchFn });
-  if (!segs.length) throw new Error('Questo video non ha sottotitoli.');
-  const txt = transcriptToText(segs);
-  transcriptCache.set(video.id, txt);
-  return txt;
+  const segs = await getTranscriptSegments(video.id, settings, fetchFn);
+  return transcriptToText(segs);
 }
 
 export async function digestFromTranscript(opts: {

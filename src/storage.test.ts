@@ -122,3 +122,21 @@ describe('cache con scadenza', async () => {
     expect(cacheGet('test_cache2', 'k4', 1e9, 1000)).toBe(4);
   });
 });
+
+describe('chat video', () => {
+  it('salva, carica e cancella la conversazione per video', async () => {
+    const { loadVideoChat, saveVideoChat, clearVideoChat } = await import('./storage');
+    clearVideoChat('vid-1');
+    expect(loadVideoChat('vid-1')).toEqual([]);
+
+    const msgs = [
+      { role: 'user' as const, content: 'Di cosa parla?', at: 100 },
+      { role: 'assistant' as const, content: 'Parla di filosofia a [1:20].', at: 200, mode: 'full' as const },
+    ];
+    saveVideoChat('vid-1', msgs);
+    expect(loadVideoChat('vid-1')).toEqual(msgs);
+
+    clearVideoChat('vid-1');
+    expect(loadVideoChat('vid-1')).toEqual([]);
+  });
+});

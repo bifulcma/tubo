@@ -19,6 +19,7 @@ import { fetchChannelDetails } from '../youtube';
 import { analizzaChiParla, loadChiParla } from '../chiParla';
 import { mockChiParla } from '../demo/mockAi';
 import { ChiParlaBox } from '../components/ChiParlaBox';
+import { VideoChatBox } from '../components/VideoChatBox';
 
 interface WatchViewProps {
   video: VideoItem;
@@ -127,7 +128,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
 
 
   // Dalla trascrizione: riassunto a capitoli e «portami al punto in cui…»
-  const [startAt, setStartAt] = useState(0);
+  const [seek, setSeek] = useState({ t: 0, n: 0 });
   const [digest, setDigest] = useState<TranscriptDigest | null>(null);
   const [digestState, setDigestState] = useState<'idle' | 'loading' | 'error'>('idle');
   const [digestError, setDigestError] = useState('');
@@ -135,7 +136,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
   const [momento, setMomento] = useState<{ stato: 'idle' | 'loading' | 'ok' | 'nessuno' | 'error'; t?: number; testo?: string }>({ stato: 'idle' });
 
   useEffect(() => {
-    setStartAt(0);
+    setSeek({ t: 0, n: 0 });
     setDigest(loadDigest(video.id));
     setDigestState('idle');
     setDigestError('');
@@ -149,7 +150,7 @@ export const WatchView: React.FC<WatchViewProps> = ({
   };
 
   const vaiA = (t: number) => {
-    setStartAt(t);
+    setSeek((prev) => ({ t, n: prev.n + 1 }));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -227,8 +228,8 @@ export const WatchView: React.FC<WatchViewProps> = ({
               </div>
             ) : (
             <iframe
-              key={`${video.id}-${startAt}`}
-              src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&rel=0${startAt ? `&start=${startAt}` : ''}`}
+              key={`${video.id}-${seek.t}-${seek.n}`}
+              src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&rel=0${seek.t ? `&start=${seek.t}` : ''}`}
               title={video.title}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen
@@ -415,6 +416,16 @@ export const WatchView: React.FC<WatchViewProps> = ({
                 )}
                 {momento.stato === 'nessuno' && <p className="mt-2 text-sm text-slate-400">Nella trascrizione non se ne parla.</p>}
                 {momento.stato === 'error' && <p className="mt-2 text-sm text-red-400">{momento.testo}</p>}
+              </div>
+
+              <div className="border-t border-slate-800/80 light:border-slate-200 pt-4">
+                <VideoChatBox
+                  video={video}
+                  provider={provider}
+                  settings={settings}
+                  digest={digest}
+                  onSeek={vaiA}
+                />
               </div>
             </div>
           )}

@@ -1,5 +1,6 @@
 import { AppSettings, HistoryEntry, VideoItem, AiProvider, AI_PROVIDERS, Periodo, SavedSearch } from './types';
 import { FAMIGLIA, SEGNAPOSTO_CHIAVE, PONTE_FAMIGLIA } from './famiglia';
+import type { VideoChatMessage } from './videoChat';
 
 export const DEFAULT_BRIDGE_URL: string = '';
 
@@ -290,6 +291,39 @@ export function saveDigest(videoId: string, d: { riassunto: string; capitoli: { 
     const ids = Object.keys(all);
     for (const id of ids.slice(0, Math.max(0, ids.length - 200))) delete all[id];
     setStorageItem(DIGEST_KEY, JSON.stringify(all));
+  } catch { /* niente */ }
+}
+
+// Chat sui contenuti del video (per video)
+const VIDEO_CHAT_KEY = 'tubo_chat_video_v1';
+
+export function loadVideoChat(videoId: string): VideoChatMessage[] {
+  try {
+    const all = JSON.parse(getStorageItem(VIDEO_CHAT_KEY) || '{}');
+    const list = all[videoId];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveVideoChat(videoId: string, messages: VideoChatMessage[]): void {
+  try {
+    let all: Record<string, VideoChatMessage[]> = {};
+    try { all = JSON.parse(getStorageItem(VIDEO_CHAT_KEY) || '{}'); } catch { all = {}; }
+    delete all[videoId];
+    all[videoId] = messages.slice(-40);
+    const ids = Object.keys(all);
+    for (const id of ids.slice(0, Math.max(0, ids.length - 50))) delete all[id];
+    setStorageItem(VIDEO_CHAT_KEY, JSON.stringify(all));
+  } catch { /* spazio pieno: ignora */ }
+}
+
+export function clearVideoChat(videoId: string): void {
+  try {
+    const all = JSON.parse(getStorageItem(VIDEO_CHAT_KEY) || '{}');
+    delete all[videoId];
+    setStorageItem(VIDEO_CHAT_KEY, JSON.stringify(all));
   } catch { /* niente */ }
 }
 

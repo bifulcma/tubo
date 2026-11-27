@@ -106,6 +106,38 @@ describe('ponte.ts', () => {
     });
   });
 
+  it('supporta una conversazione multi-turno con messages', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      body: createMockReadableStream([
+        'event: text\ndata: {"t": "Secondo turno"}\n\n',
+        'event: done\ndata: {}\n\n',
+      ]),
+    });
+
+    const response = await askBridge({
+      bridgeUrl: 'https://ponte.esempio.ts.net:8443',
+      token: 'segreto123',
+      provider: 'claude',
+      system: 'Sistema',
+      messages: [
+        { role: 'user', content: 'Prima domanda\0' },
+        { role: 'assistant', content: 'Prima risposta' },
+        { role: 'user', content: 'Seconda domanda' },
+      ],
+      fetchFn: mockFetch as unknown as typeof fetch,
+    });
+
+    expect(response).toBe('Secondo turno');
+    const body = JSON.parse(mockFetch.mock.calls[0][1].body);
+    expect(body.messages).toEqual([
+      { role: 'user', content: 'Prima domanda' },
+      { role: 'assistant', content: 'Prima risposta' },
+      { role: 'user', content: 'Seconda domanda' },
+    ]);
+  });
+
   it('gestisce gli errori HTTP del server ponte', async () => {
     const mockFetch = vi.fn().mockResolvedValue({
       ok: false,
