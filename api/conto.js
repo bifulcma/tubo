@@ -108,6 +108,20 @@ export default {
       return json({ ok: true }, 200, { 'Set-Cookie': cookieSessione(io.email, u.ver) });
     }
 
+    if (azione === 'audio-imposta') {
+      // dove arrivano gli audio dei video («Crea audio»): per ora solo Signal
+      const numero = String(b.numero || '').trim();
+      const sistema = String(b.sistema || 'signal');
+      if (numero && !/^\+[1-9]\d{7,14}$/.test(numero)) return errore('Numero non valido: scrivilo con il prefisso, es. +39 333 1234567.');
+      if (sistema !== 'signal') return errore('Per ora gli audio arrivano solo su Signal.');
+      const utenti = await leggiUtenti();
+      const u = utenti[io.email];
+      if (numero) u.audio = { numero, sistema };
+      else delete u.audio;
+      await scriviUtenti(utenti);
+      return json({ ok: true });
+    }
+
     // --- solo amministratori ---
     if (!io.admin) return errore('Solo l’amministratore può farlo.', 403);
 

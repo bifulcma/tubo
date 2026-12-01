@@ -117,16 +117,16 @@ const num = (v, d) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) :
 
 export function limiti(utente) {
   return utente.admin
-    ? { unita: num(process.env.LIMITE_UNITA_ADMIN, 4000), ai: num(process.env.LIMITE_AI_ADMIN, 400) }
-    : { unita: num(process.env.LIMITE_UNITA, 3000), ai: num(process.env.LIMITE_AI, 200) };
+    ? { unita: num(process.env.LIMITE_UNITA_ADMIN, 4000), ai: num(process.env.LIMITE_AI_ADMIN, 400), audio: num(process.env.LIMITE_AUDIO_ADMIN, 20) }
+    : { unita: num(process.env.LIMITE_UNITA, 3000), ai: num(process.env.LIMITE_AI, 200), audio: num(process.env.LIMITE_AUDIO, 3) };
 }
 export async function usoDi(email) {
-  return (await cache.get(`uso:${oggi()}:${email}`).catch(() => null)) || { unita: 0, ai: 0 };
+  return { unita: 0, ai: 0, audio: 0, ...((await cache.get(`uso:${oggi()}:${email}`).catch(() => null)) || {}) };
 }
 /** Aggiunge al conto di oggi; false (senza aggiungere) se si supererebbe il limite. */
 export async function consuma(utente, cosa, quanto) {
   const chiave = `uso:${oggi()}:${utente.email}`;
-  const u = (await cache.get(chiave).catch(() => null)) || { unita: 0, ai: 0 };
+  const u = { unita: 0, ai: 0, audio: 0, ...((await cache.get(chiave).catch(() => null)) || {}) };
   if (u[cosa] + quanto > limiti(utente)[cosa]) return false;
   u[cosa] += quanto;
   await cache.set(chiave, u, { ttl: 2 * 24 * 3600 }).catch(() => {});
@@ -139,6 +139,7 @@ export function pubblico(utente, uso) {
   return {
     email: utente.email, nome: utente.nome, admin: !!utente.admin,
     ponteStudio: !!(utente.admin && ponteConfigurato),
-    uso: uso ? { unita: uso.unita, limiteUnita: l.unita, ai: uso.ai, limiteAi: l.ai } : undefined,
+    audio: utente.audio || null,
+    uso: uso ? { unita: uso.unita, limiteUnita: l.unita, ai: uso.ai, limiteAi: l.ai, audio: uso.audio, limiteAudio: l.audio } : undefined,
   };
 }

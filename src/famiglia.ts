@@ -29,8 +29,10 @@ export interface UtenteFamiglia {
   nome: string;
   admin: boolean;
   ponteStudio?: boolean;
+  /** dove arrivano gli audio dei video (Impostazioni › Audio) */
+  audio?: { numero: string; sistema: 'signal' | 'whatsapp' | 'telegram' } | null;
   /** uso di oggi e limiti (unità YouTube; una ricerca YouTube = 100) */
-  uso?: { unita: number; limiteUnita: number; ai: number; limiteAi: number };
+  uso?: { unita: number; limiteUnita: number; ai: number; limiteAi: number; audio?: number; limiteAudio?: number };
 }
 
 async function chiama<T>(azione: string, corpo: Record<string, unknown> = {}): Promise<T> {
@@ -54,6 +56,7 @@ export const conto = {
   registra: (codice: string, email: string, password: string) =>
     chiama<{ utente: UtenteFamiglia }>('registra', { codice, email, password }),
   cambiaPassword: (vecchia: string, nuova: string) => chiama<{ ok: true }>('cambia-password', { vecchia, nuova }),
+  impostaAudio: (numero: string, sistema: string) => chiama<{ ok: true }>('audio-imposta', { numero, sistema }),
   // solo amministratori
   elenco: () => chiama<{ utenti: { email: string; nome: string; admin: boolean; creato: string; usoOggi: number }[]; inviti: { codice: string; nome: string; email: string | null; scade: string }[] }>('elenco'),
   invita: (nome: string, email: string) => chiama<{ codice: string }>('invita', { nome, email }),

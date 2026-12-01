@@ -16,6 +16,7 @@ import {
 import { AiProvider, AI_PROVIDERS, AppSettings, LINGUE, nomeCompletoAi } from '../types';
 import { FAMIGLIA } from '../famiglia';
 import { AccountFamiglia } from '../components/AccountFamiglia';
+import { AudioImpostazioni } from '../components/AudioImpostazioni';
 import { DEFAULT_BRIDGE_URL, lastSettingsSavePersisted } from '../storage';
 import { askBridge } from '../ponte';
 
@@ -141,6 +142,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {FAMIGLIA && <AccountFamiglia />}
+
+      <AudioImpostazioni />
 
       {/* Mode Status Pill */}
       {!FAMIGLIA && (

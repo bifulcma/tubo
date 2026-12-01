@@ -8,6 +8,7 @@
     "api/ask.js": { "maxDuration": 300 },
     "api/conto.js": { "maxDuration": 30 },
     "api/yt.js": { "maxDuration": 30 },
+    "api/audio.js": { "maxDuration": 30 },
     "api/trascrizione.js": { "maxDuration": 90 }
   },
   "headers": [

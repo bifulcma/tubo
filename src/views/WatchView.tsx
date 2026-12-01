@@ -20,6 +20,7 @@ import { analizzaChiParla, loadChiParla } from '../chiParla';
 import { mockChiParla } from '../demo/mockAi';
 import { ChiParlaBox } from '../components/ChiParlaBox';
 import { VideoChatBox } from '../components/VideoChatBox';
+import { AudioBox } from '../components/AudioBox';
 
 interface WatchViewProps {
   video: VideoItem;
@@ -350,6 +351,9 @@ export const WatchView: React.FC<WatchViewProps> = ({
             nomeAi={AI_PROVIDERS[provider]?.name ?? provider}
             onAggiorna={() => preparaChiParla(true)}
           />
+
+          {/* Crea audio: tutta la trascrizione letta in italiano, mandata su Signal */}
+          {!finto && <AudioBox video={video} settings={settings} />}
 
           {/* Dalla trascrizione */}
           {!finto && (
