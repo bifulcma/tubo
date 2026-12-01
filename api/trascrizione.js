@@ -1,9 +1,54 @@
 // TuboF — Trascrizione dei video YouTube (GET /api/trascrizione?v=ID)
 // 1. Prova prima il ponte dello Studio (PONTE_URL + PONTE_TOKEN), che usa un IP
 //    residenziale senza incorrere nei blocchi anti-bot di YouTube.
-// 2. Se non configurato o non raggiungibile, fa fallback su Innertube (client Android).
-// 3. Memorizza i segmenti estratti nella cache di Vercel per 7 giorni.
+//    Nota 1/12/26: il ponte è «tailnet only», quindi da Vercel di solito non si raggiunge.
+// 2. Se c'è SUPADATA_API_KEY, chiede i sottotitoli a Supadata (solo sottotitoli già
+//    esistenti, mode=native: niente trascrizione con AI a pagamento). YouTube blocca
+//    gli IP di Vercel con «Sign in to confirm you're not a bot».
+// 3. Ultimo ripiego: Innertube (client Android) direttamente da Vercel.
+// 4. Memorizza i segmenti estratti nella cache di Vercel per 7 giorni.
 import { json, errore, utenteDa, cache } from './_lib.js';
+
+const SUPADATA = 'https://api.supadata.ai/v1/transcript';
+
+function conScadenza(signal, ms) {
+  const t = AbortSignal.timeout(ms);
+  return signal && AbortSignal.any ? AbortSignal.any([signal, t]) : t;
+}
+
+// Supadata → { segmenti } oppure { nessuno: true } (video senza sottotitoli) oppure { errore }
+async function daSupadata(vid, lang, chiave, signal) {
+  const qs = new URLSearchParams({ url: `https://www.youtube.com/watch?v=${vid}`, mode: 'native', text: 'false' });
+  if (lang) qs.set('lang', lang);
+  const headers = { 'x-api-key': chiave };
+  let r = await fetch(`${SUPADATA}?${qs}`, { headers, signal: conScadenza(signal, 20000) });
+  let d = {};
+  try { d = await r.json(); } catch {}
+  if (r.status === 202 && d?.jobId) {
+    // Video lunghi: Supadata lavora in differita, si chiede l'esito ogni secondo.
+    const fine = Date.now() + 45000;
+    for (;;) {
+      if (Date.now() > fine) return { errore: 'La trascrizione richiede troppo tempo: riprova tra poco.' };
+      await new Promise((ok) => setTimeout(ok, 1000));
+      r = await fetch(`${SUPADATA}/${encodeURIComponent(d.jobId)}`, { headers, signal: conScadenza(signal, 10000) });
+      let j = {};
+      try { j = await r.json(); } catch {}
+      if (j?.status === 'completed') { d = j; break; }
+      if (j?.status === 'failed' || !r.ok) return { errore: j?.error?.message || j?.error || 'Trascrizione non riuscita.' };
+    }
+  } else if (r.status === 206 || r.status === 404) {
+    return { nessuno: true };
+  } else if (!r.ok) {
+    if (r.status === 401 || r.status === 403) return { errore: 'Chiave Supadata non valida.' };
+    if (r.status === 402 || r.status === 429) return { errore: 'Trascrizioni finite per questo mese (limite Supadata).' };
+    return { errore: d?.message || `Errore Supadata (${r.status})` };
+  }
+  const pezzi = Array.isArray(d?.content) ? d.content : [];
+  const segmenti = pezzi
+    .map((p) => ({ t: Math.round(Number(p.offset || 0) / 100) / 10, s: String(p.text || '').replace(/\s+/g, ' ').trim() }))
+    .filter((p) => p.s);
+  return segmenti.length ? { segmenti } : { nessuno: true };
+}
 
 function unescapeXml(str) {
   return str
@@ -40,7 +85,7 @@ export default {
       try {
         const pRes = await fetch(`${ponteUrl}/trascrizione?v=${encodeURIComponent(vid)}`, {
           headers: { Authorization: `Bearer ${ponteToken}` },
-          signal: req.signal,
+          signal: conScadenza(req.signal, 6000),
         });
         let pData = {};
         try { pData = await pRes.json(); } catch {}
@@ -56,7 +101,27 @@ export default {
       }
     }
 
-    // 2. Fallback: chiedi i sottotitoli a Innertube (client Android)
+    // 2. Supadata (servizio esterno, chiave solo sul server)
+    const chiaveSupadata = (process.env.SUPADATA_API_KEY || '').trim();
+    if (chiaveSupadata) {
+      let esito;
+      try {
+        esito = await daSupadata(vid, sp.get('lang') || '', chiaveSupadata, req.signal);
+      } catch (e) {
+        esito = { errore: `Supadata non risponde (${e?.message || 'errore di rete'})` };
+      }
+      if (esito.segmenti) {
+        await cache.set(chiaveCache, esito.segmenti, { ttl: 7 * 24 * 3600 }).catch(() => {});
+        return json({ ok: true, segmenti: esito.segmenti });
+      }
+      if (esito.nessuno) {
+        return json({ ok: false, error: 'Questo video non ha sottotitoli.' }, 404);
+      }
+      console.error('trascrizione supadata', vid, esito.errore);
+      return json({ ok: false, error: esito.errore }, 502);
+    }
+
+    // 3. Ultimo ripiego: chiedi i sottotitoli a Innertube (client Android)
     let r;
     try {
       r = await fetch('https://www.youtube.com/youtubei/v1/player', {
