@@ -10,6 +10,7 @@ echo "== Compilo Tubo (main $SHA)…"
 npm run build >/dev/null
 echo "== Pubblico Tubo su GitHub Pages…"
 W=$(mktemp -d /tmp/tubo-ghp.XXXX)
+git fetch -q origin gh-pages && git branch -f gh-pages origin/gh-pages   # parte sempre da quello pubblicato
 git worktree add -q "$W" gh-pages
 ( cd "$W" && git ls-files -z | xargs -0 git rm -q --cached >/dev/null && find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -r {} + \
   && cp -R ~/work/tubo/dist/. . && git add -A && git commit -q -m "Pubblica $SHA: $MSG" && git push -q origin gh-pages )
