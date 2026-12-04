@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalizzaNumero, numeroBreve, descriviFase, finita } from './audio';
+import { normalizzaNumero, numeroBreve, descriviFase, finita, creaAudio } from './audio';
 
 describe('normalizzaNumero', () => {
   it('accetta il formato internazionale con spazi e trattini', () => {
@@ -30,5 +30,22 @@ describe('stato dell\'audio', () => {
     expect(descriviFase({ fase: 'errore', errore: 'Questo video non ha sottotitoli.' })).toBe('Questo video non ha sottotitoli.');
     expect(finita({ fase: 'voce' })).toBe(false);
     expect(finita({ fase: 'fatto' })).toBe(true);
+  });
+});
+
+describe('creaAudio', () => {
+  it('manda al ponte la durata scelta (riassunto) insieme al video', async () => {
+    let corpo: any = null;
+    const fetchFn = (async (_u: string, o: any) => { corpo = JSON.parse(o.body); return new Response(JSON.stringify({ job: 'J1' }), { status: 202 }); }) as any;
+    const id = await creaAudio({ bridgeUrl: 'https://ponte.esempio.ts.net:8443', bridgeToken: 't' } as any,
+      { id: 'abcdefghijk', title: 'T', channelTitle: 'C' } as any, { numero: '+393331234567', sistema: 'signal' }, fetchFn, 10);
+    expect(id).toBe('J1');
+    expect(corpo).toMatchObject({ v: 'abcdefghijk', durata: 10, numero: '+393331234567' });
+  });
+  it('senza durata chiede tutta la trascrizione (0)', async () => {
+    let corpo: any = null;
+    const fetchFn = (async (_u: string, o: any) => { corpo = JSON.parse(o.body); return new Response(JSON.stringify({ job: 'J2' }), { status: 202 }); }) as any;
+    await creaAudio({ bridgeUrl: 'https://p', bridgeToken: 't' } as any, { id: 'abcdefghijk' } as any, { numero: '+393331234567', sistema: 'signal' }, fetchFn);
+    expect(corpo.durata).toBe(0);
   });
 });

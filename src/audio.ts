@@ -11,6 +11,22 @@ import type { AppSettings, VideoItem } from './types';
 
 export type SistemaAudio = 'signal' | 'whatsapp' | 'telegram';
 
+/** 04/12/2026: durata massima dell'audio. 0 = tutta la trascrizione; altrimenti un riassunto narrato di al massimo N minuti. */
+export const DURATE_AUDIO = [0, 5, 10, 15, 20, 30] as const;
+export type DurataAudio = (typeof DURATE_AUDIO)[number];
+const CHIAVE_DURATA = 'tubo_audio_durata_v1';
+
+export function caricaDurata(): DurataAudio {
+  try {
+    const n = Number(localStorage.getItem(CHIAVE_DURATA));
+    return (DURATE_AUDIO as readonly number[]).includes(n) ? (n as DurataAudio) : 0;
+  } catch { return 0; }
+}
+
+export function salvaDurata(d: DurataAudio): void {
+  try { localStorage.setItem(CHIAVE_DURATA, String(d)); } catch { /* niente */ }
+}
+
 export const SISTEMI_AUDIO: { id: SistemaAudio; nome: string; pronto: boolean }[] = [
   { id: 'signal', nome: 'Signal', pronto: true },
   { id: 'whatsapp', nome: 'WhatsApp', pronto: false },
@@ -123,8 +139,9 @@ export async function creaAudio(
   video: VideoItem,
   dest: DestinazioneAudio | null,
   fetchFn: typeof fetch = fetch,
+  durata: DurataAudio = 0,
 ): Promise<string> {
-  const base = { v: video.id, titolo: video.title, canale: video.channelTitle };
+  const base = { v: video.id, titolo: video.title, canale: video.channelTitle, durata };
   if (FAMIGLIA) {
     const d = await leggi(await fetchFn('/api/audio', {
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },

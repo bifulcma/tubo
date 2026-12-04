@@ -5,6 +5,7 @@ import { FAMIGLIA, conto } from '../famiglia';
 import {
   creaAudio, statoAudio, descriviFase, finita, numeroBreve, lavoroDelVideo, ricordaLavoro,
   caricaDestinazioneLocale, type DestinazioneAudio, type StatoAudio,
+  DURATE_AUDIO, caricaDurata, salvaDurata, type DurataAudio,
 } from '../audio';
 
 /** Pagina video › «Crea audio»: tutta la trascrizione letta in italiano, mandata al proprio numero. */
@@ -15,6 +16,8 @@ export function AudioBox({ video, settings }: { video: VideoItem; settings: AppS
   const [stato, setStato] = useState<StatoAudio | null>(null);
   const [errore, setErrore] = useState('');
   const [invio, setInvio] = useState(false);
+  const [durata, setDurata] = useState<DurataAudio>(caricaDurata);
+  const scegli = (d: DurataAudio) => { setDurata(d); salvaDurata(d); };
   const timer = useRef<number | null>(null);
 
   useEffect(() => {
@@ -62,7 +65,7 @@ export function AudioBox({ video, settings }: { video: VideoItem; settings: AppS
     setErrore('');
     setInvio(true);
     try {
-      const id = await creaAudio(settings, video, dest);
+      const id = await creaAudio(settings, video, dest, fetch, durata);
       ricordaLavoro(video.id, id);
       setStato({ fase: FAMIGLIA ? 'nuovo' : 'in coda' });
       setJob(id);
@@ -86,7 +89,7 @@ export function AudioBox({ video, settings }: { video: VideoItem; settings: AppS
           <div>
             <h3 className="text-sm font-bold text-white light:text-slate-900">Ascoltalo come audio</h3>
             <p className="text-[11px] text-slate-400">
-              Tutta la trascrizione, in italiano, letta da una voce. Arriva su Signal
+              {durata ? `Un riassunto in italiano di al massimo ${durata} minuti, letto da una voce.` : 'Tutta la trascrizione, in italiano, letta da una voce.'} Arriva su Signal
               {dest?.numero ? <> al {numeroBreve(dest.numero)}</> : null} in alcuni minuti.
             </p>
           </div>
@@ -100,9 +103,23 @@ export function AudioBox({ video, settings }: { video: VideoItem; settings: AppS
           <button type="button" onClick={crea} disabled={!destPronta || invio || inCorso}
             className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white border border-indigo-500 hover:bg-indigo-500 transition cursor-pointer disabled:opacity-50">
             {invio || inCorso ? <Loader2 className="w-4 h-4 animate-spin" /> : <Headphones className="w-4 h-4" />}
-            <span>{inCorso ? 'In preparazione…' : stato?.fase === 'fatto' ? 'Rifallo' : 'Crea audio e manda su Signal'}</span>
+            <span>{inCorso ? 'In preparazione…' : stato?.fase === 'fatto' ? 'Rifallo' : durata ? `Crea riassunto (max ${durata} min)` : 'Crea audio e manda su Signal'}</span>
           </button>
         )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Durata dell'audio">
+        <span className="text-[11px] text-slate-400 mr-1">Durata:</span>
+        {DURATE_AUDIO.map((d) => (
+          <button key={d} type="button" role="radio" aria-checked={durata === d} disabled={inCorso}
+            onClick={() => scegli(d)}
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer disabled:opacity-50 ${
+              durata === d
+                ? 'bg-indigo-600 text-white border-indigo-500'
+                : 'bg-slate-800/60 text-slate-300 border-slate-700 hover:bg-slate-700 light:bg-slate-100 light:text-slate-700 light:border-slate-300'}`}>
+            {d ? `max ${d} min` : 'Tutto'}
+          </button>
+        ))}
       </div>
 
       {stato && (

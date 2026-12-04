@@ -11,6 +11,7 @@ import { json, errore, stessaOrigine, utenteDa, consuma, cache } from './_lib.js
 const DURATA = 3 * 24 * 3600;            // un lavoro si ricorda per 3 giorni
 const FASI = ['in coda', 'trascrizione', 'italiano', 'voce', 'invio', 'fatto', 'errore'];
 const YT = /^[A-Za-z0-9_-]{11}$/;
+const DURATE = [0, 5, 10, 15, 20, 30];   // 04/12: 0 = tutta la trascrizione, altrimenti riassunto di al massimo N minuti
 
 function segretoGiusto(req) {
   const atteso = process.env.AUDIO_SEGRETO || '';
@@ -38,7 +39,7 @@ export default {
         for (const id of ids) {
           const j = await leggiLavoro(id);
           if (j?.fase === 'nuovo') {
-            lavori.push({ id: j.id, v: j.v, titolo: j.titolo, canale: j.canale, numero: j.numero, sistema: j.sistema });
+            lavori.push({ id: j.id, v: j.v, titolo: j.titolo, canale: j.canale, numero: j.numero, sistema: j.sistema, durata: j.durata || 0 });
           }
         }
         await cache.set('audio:visto-studio', Date.now(), { ttl: DURATA }).catch(() => {});
@@ -85,6 +86,8 @@ export default {
     try { b = await req.json(); } catch { return errore('Richiesta non valida'); }
     if (b?.azione !== 'crea') return errore('Azione sconosciuta.');
     if (!YT.test(String(b.v || ''))) return errore('Video non valido.');
+    const durata = Number(b.durata || 0);
+    if (!DURATE.includes(durata)) return errore('Durata non valida.');
     const dest = io.audio;
     if (!dest?.numero) return errore('Prima scrivi il tuo numero in Impostazioni › Audio dei video.');
     if (dest.sistema !== 'signal') return errore('Per ora gli audio arrivano solo su Signal.');
@@ -95,7 +98,7 @@ export default {
     const j = {
       id: crypto.randomBytes(12).toString('base64url'),
       v: b.v, titolo: String(b.titolo || '').slice(0, 200), canale: String(b.canale || '').slice(0, 120),
-      numero: dest.numero, sistema: dest.sistema, email: io.email,
+      numero: dest.numero, sistema: dest.sistema, email: io.email, durata,
       fase: 'nuovo', fatto: 0, totale: 0, minuti: 0, parti: 0, errore: '', creato: Date.now(),
     };
     await scriviLavoro(j);
