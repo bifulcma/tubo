@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Pubblica Tubo (GitHub Pages, ramo gh-pages) e TuboF (Vercel) dall ultimo main.
-# Uso (dal Mac Studio):  ssh -t mini ~/work/tubo/scripts/pubblica.sh
+# Uso (dal Mac Studio):  ssh -t mini 'work/tubo/scripts/pubblica.sh'
 set -e
 export PATH=/opt/homebrew/bin:/usr/local/bin:$PATH
 cd ~/work/tubo

@@ -1,6 +1,6 @@
 #!/bin/zsh
 # TuboF: salva la chiave Supadata (trascrizioni) sul server (Vercel) senza mostrarla, poi ripubblica.
-# Uso (dal Mac Studio):  ssh -t mini-cavo ~/work/tubo/scripts/tubof-chiave-supadata.sh
+# Uso (dal Mac Studio):  ssh -t mini 'work/tubo/scripts/tubof-chiave-supadata.sh'  (tra apici: senza, la ~ diventa la casa dello Studio)
 export PATH=/opt/homebrew/bin:/usr/local/bin:$PATH
 cd ~/work/tubo || exit 1
 print -n "Incolla la chiave Supadata di TuboF e premi Invio (non si vede): "
