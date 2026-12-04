@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { askBridge, parseBridgeSseStream, normalizeBridgeUrl } from './ponte';
+import { askBridge, parseBridgeSseStream, normalizeBridgeUrl, fetchTranscript } from './ponte';
 
 function createMockReadableStream(chunks: string[]): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
@@ -190,5 +190,24 @@ describe('trascrizione', () => {
     const { fetchTranscript } = await import('./ponte');
     const fetchFn = vi.fn().mockResolvedValue({ ok: false, status: 404, json: async () => ({ error: 'Questo video non ha sottotitoli.' }) });
     await expect(fetchTranscript({ bridgeUrl: 'https://p', token: 'x', videoId: 'abc12345678', fetchFn: fetchFn as any })).rejects.toThrow('sottotitoli');
+  });
+});
+
+describe("trascrizione in attesa dello Studio (TuboF, 04/12)", () => {
+  it("richiede finché lo Studio non la manda", async () => {
+    const risposte = [
+      new Response(JSON.stringify({ ok: false, attesa: true }), { status: 202 }),
+      new Response(JSON.stringify({ ok: false, attesa: true }), { status: 202 }),
+      new Response(JSON.stringify({ ok: true, segmenti: [{ t: 1, s: "ciao" }] }), { status: 200 }),
+    ];
+    const fetchFn = vi.fn(async () => risposte.shift()!) as any;
+    const segs = await fetchTranscript({ bridgeUrl: "/api", token: "x", videoId: "abc12345678", fetchFn, pausaMs: 1 });
+    expect(segs).toEqual([{ t: 1, s: "ciao" }]);
+    expect(fetchFn).toHaveBeenCalledTimes(3);
+  });
+  it("dopo troppo tempo dà un errore chiaro", async () => {
+    const fetchFn = vi.fn(async () => new Response(JSON.stringify({ attesa: true }), { status: 202 })) as any;
+    await expect(fetchTranscript({ bridgeUrl: "/api", token: "x", videoId: "abc12345678", fetchFn, pausaMs: 1, maxAttesaMs: 5 }))
+      .rejects.toThrow(/Mac Studio/);
   });
 });

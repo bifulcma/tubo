@@ -26,6 +26,25 @@ const leggiLavoro = (id) => cache.get(`audio:job:${id}`).catch(() => null);
 const scriviLavoro = (j) => cache.set(`audio:job:${j.id}`, j, { ttl: DURATA });
 const num = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Math.round(Number(v))) : 0);
 
+// Lo Studio rimanda una trascrizione chiesta da api/trascrizione.js: {v, segmenti:[{t,s}]} oppure {v, nessuna:true}
+async function trascrizioneDalloStudio(b) {
+  const v = String(b.v || '');
+  if (!YT.test(v)) return errore('Video non valido.');
+  if (b.nessuna) {
+    await cache.set(`sub:no:${v}`, true, { ttl: 24 * 3600 });
+  } else {
+    const segmenti = (Array.isArray(b.segmenti) ? b.segmenti : [])
+      .slice(0, 20000)
+      .map((x) => ({ t: Math.max(0, Math.round(Number(x?.t) * 10) / 10 || 0), s: String(x?.s || '').slice(0, 1000) }))
+      .filter((x) => x.s);
+    if (!segmenti.length) return errore('Trascrizione vuota.');
+    await cache.set(`sub:${v}`, segmenti, { ttl: 7 * 24 * 3600 });
+  }
+  const coda = (await cache.get('sub:coda').catch(() => null)) || [];
+  await cache.set('sub:coda', coda.filter((x) => x !== v), { ttl: 24 * 3600 });
+  return json({ ok: true });
+}
+
 export default {
   async fetch(req) {
     const url = new URL(req.url);
@@ -43,11 +62,14 @@ export default {
           }
         }
         await cache.set('audio:visto-studio', Date.now(), { ttl: DURATA }).catch(() => {});
-        return json({ lavori });
+        // 04/12: anche le trascrizioni che Supadata non ha potuto fare (vedi api/trascrizione.js)
+        const trascrizioni = ((await cache.get('sub:coda').catch(() => null)) || []).slice(0, 10);
+        return json({ lavori, trascrizioni });
       }
       if (req.method === 'POST') {
         let b;
         try { b = await req.json(); } catch { return errore('Richiesta non valida'); }
+        if (b?.azione === 'trascrizione') return trascrizioneDalloStudio(b);
         if (b?.azione !== 'stato' || !FASI.includes(b.fase)) return errore('Richiesta non valida');
         const j = await leggiLavoro(String(b.job || ''));
         if (!j) return errore('Lavoro sconosciuto', 404);

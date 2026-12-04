@@ -243,16 +243,32 @@ export async function fetchTranscript(opts: {
   videoId: string;
   signal?: AbortSignal;
   fetchFn?: typeof fetch;
+  /** 04/12: TuboF risponde 202 «attesa» quando la trascrizione la sta facendo il Mac Studio: si richiede ogni pausaMs */
+  pausaMs?: number;
+  maxAttesaMs?: number;
 }): Promise<TranscriptSegment[]> {
-  const { bridgeUrl, token, videoId, signal, fetchFn = fetch } = opts;
-  const res = await fetchFn(`${normalizeBridgeUrl(bridgeUrl)}/trascrizione?v=${encodeURIComponent(videoId)}`, {
-    method: 'GET',
-    headers: { Authorization: `Bearer ${token.trim()}` },
-    credentials: 'same-origin',
-    signal,
-  });
+  const { bridgeUrl, token, videoId, signal, fetchFn = fetch, pausaMs = 5000, maxAttesaMs = 150000 } = opts;
+  const inizio = Date.now();
+  let res: Response;
   let data: any = {};
-  try { data = await res.json(); } catch { /* niente */ }
+  for (;;) {
+    res = await fetchFn(`${normalizeBridgeUrl(bridgeUrl)}/trascrizione?v=${encodeURIComponent(videoId)}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token.trim()}` },
+      credentials: 'same-origin',
+      signal,
+    });
+    data = {};
+    try { data = await res.json(); } catch { /* niente */ }
+    if (res.status !== 202 || !data?.attesa) break;
+    if (Date.now() - inizio > maxAttesaMs) {
+      throw new Error('Il Mac Studio non ha ancora mandato la trascrizione: riprova tra qualche minuto.');
+    }
+    await new Promise<void>((ok, no) => {
+      const t = setTimeout(ok, pausaMs);
+      signal?.addEventListener('abort', () => { clearTimeout(t); no(new DOMException('Annullato', 'AbortError')); }, { once: true });
+    });
+  }
   if (!res.ok) {
     if (res.status === 404 && data?.error) throw new Error(data.error);
     if (res.status === 404) throw new Error('Il ponte non conosce ancora le trascrizioni (aggiornalo).');

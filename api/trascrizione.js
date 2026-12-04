@@ -5,7 +5,9 @@
 // 2. Se c'è SUPADATA_API_KEY, chiede i sottotitoli a Supadata (solo sottotitoli già
 //    esistenti, mode=native: niente trascrizione con AI a pagamento). YouTube blocca
 //    gli IP di Vercel con «Sign in to confirm you're not a bot».
-// 3. Ultimo ripiego: Innertube (client Android) direttamente da Vercel.
+// 3. Senza Supadata (crediti finiti, errore, niente chiave): la fa lo Studio, che la prende dalla coda
+//    insieme agli audio (vedi api/audio.js). La pagina riceve 202 «attesa» e richiede finché arriva.
+// 3b. Solo se la coda è piena: Innertube (client Android) direttamente da Vercel.
 // 4. Memorizza i segmenti estratti nella cache di Vercel per 7 giorni.
 import { json, errore, utenteDa, cache } from './_lib.js';
 
@@ -60,6 +62,20 @@ function unescapeXml(str) {
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
 }
 
+function inAttesa() {
+  return json({ ok: false, attesa: true, error: 'Chiedo la trascrizione al Mac Studio (fino a un minuto)…' }, 202);
+}
+
+async function chiediAlloStudio(vid) {
+  const coda = (await cache.get('sub:coda').catch(() => null)) || [];
+  if (!coda.includes(vid)) {
+    if (coda.length >= 30) return false;
+    await cache.set('sub:coda', [...coda, vid], { ttl: 24 * 3600 }).catch(() => {});
+  }
+  await cache.set(`sub:chiesto:${vid}`, Date.now(), { ttl: 24 * 3600 }).catch(() => {});
+  return true;
+}
+
 export default {
   async fetch(req) {
     if (req.method !== 'GET') return errore('Metodo non consentito', 405);
@@ -76,6 +92,15 @@ export default {
     const inCache = await cache.get(chiaveCache).catch(() => null);
     if (inCache && Array.isArray(inCache) && inCache.length > 0) {
       return json({ ok: true, segmenti: inCache });
+    }
+
+    // Già chiesta allo Studio (Supadata finito o in errore): si aspetta la sua risposta, senza ripagare Supadata
+    const chiesta = await cache.get(`sub:chiesto:${vid}`).catch(() => null);
+    if (chiesta) {
+      if (await cache.get(`sub:no:${vid}`).catch(() => null)) {
+        return json({ ok: false, error: 'Questo video non ha sottotitoli.' }, 404);
+      }
+      if (Date.now() - chiesta < 5 * 60 * 1000) return inAttesa();
     }
 
     // 1. Prova prima tramite il ponte dello Studio sul Mac
@@ -118,8 +143,12 @@ export default {
         return json({ ok: false, error: 'Questo video non ha sottotitoli.' }, 404);
       }
       console.error('trascrizione supadata', vid, esito.errore);
-      return json({ ok: false, error: esito.errore }, 502);
     }
+
+    // 3. 04/12 (Marco: «se supera le 100 fai tu»): senza Supadata (crediti finiti, errore o niente chiave) la
+    //    trascrizione la fa lo Studio, da casa: la richiesta va in coda e lo Studio la prende con quelle dell'audio
+    //    (ogni 30 s, GET /api/audio?coda=1) e rimanda i segmenti (POST /api/audio, azione «trascrizione»).
+    if (await chiediAlloStudio(vid)) return inAttesa();
 
     // 3. Ultimo ripiego: chiedi i sottotitoli a Innertube (client Android)
     let r;
