@@ -10,7 +10,7 @@ export interface AiProviderConfig {
   badge: string;
 }
 
-/** «Nemotron 3.5 — locale sul Mac Studio» */
+/** «Qwen4 — locale sul Mac Studio» */
 export function nomeCompletoAi(p: AiProviderConfig): string {
   return `${p.name} — ${p.shortDescription}`;
 }
@@ -46,8 +46,8 @@ const AI_FAMIGLIA: Partial<Record<AiProvider, AiProviderConfig>> = {  // TuboF: 
 const AI_TUBO: Record<AiProvider, AiProviderConfig> = {
   nemotron: {
     id: 'nemotron',
-    name: 'Nemotron 3.5',
-    description: 'NVIDIA Nemotron 3.5 Super via Ollama: privato, nessun costo',
+    name: 'Qwen4',  // 04/12: id «nemotron» tenuto per le scelte salvate; sullo Studio ora risponde qwen4-256k
+    description: 'Qwen4 35B-A3B via Ollama: privato, nessun costo',
     shortDescription: 'locale sul Mac Studio',
     isLocal: true,
     badge: 'Locale',
@@ -55,7 +55,7 @@ const AI_TUBO: Record<AiProvider, AiProviderConfig> = {
   inkling: {
     id: 'inkling',
     name: 'Inkling 2 Mini',
-    description: 'Inkling 2 Mini via Ollama: privato, nessun costo, più rapido di Nemotron',
+    description: 'Inkling 2 Mini via Ollama: privato, nessun costo, di riserva',
     shortDescription: 'locale sul Mac Studio, rapido',
     isLocal: true,
     badge: 'Locale',

@@ -44,7 +44,7 @@ export function AccountFamiglia() {
             <div className="text-slate-400">{utente.email}</div>
             {utente.ponteStudio && (
               <div className="mt-1 text-xs font-medium text-emerald-400">
-                Collegato al ponte del Mac Studio (Nemotron 3.5, Inkling 2 Mini, Claude, Argon + web) e Ollama Cloud (GLM 5.3, DeepSeek Flash)
+                Collegato al ponte del Mac Studio (Qwen4, Inkling 2 Mini, Claude, Argon + web) e Ollama Cloud (GLM 5.3, DeepSeek Flash)
               </div>
             )}
           </div>
