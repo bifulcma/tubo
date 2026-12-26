@@ -71,8 +71,8 @@ const AI_TUBO: Record<AiProvider, AiProviderConfig> = {
   argon: {
     id: 'argon',
     name: 'Argon',
-    description: 'Google Gemini 3.8 Flash via Antigravity',
-    shortDescription: 'Gemini Flash, nel cloud, rapido',
+    description: 'Google Gemini 4 via Antigravity',
+    shortDescription: 'Gemini 4, nel cloud, rapido',
     isLocal: false,
     badge: 'Cloud',
   },
