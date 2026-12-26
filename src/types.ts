@@ -10,7 +10,7 @@ export interface AiProviderConfig {
   badge: string;
 }
 
-/** «Qwen4 — locale sul Mac Studio» */
+/** «Muse Glimmer 1.5 — locale sul Mac Studio» */
 export function nomeCompletoAi(p: AiProviderConfig): string {
   return `${p.name} — ${p.shortDescription}`;
 }
@@ -46,16 +46,16 @@ const AI_FAMIGLIA: Partial<Record<AiProvider, AiProviderConfig>> = {  // TuboF: 
 const AI_TUBO: Record<AiProvider, AiProviderConfig> = {
   nemotron: {
     id: 'nemotron',
-    name: 'Qwen4',  // 04/12: id «nemotron» tenuto per le scelte salvate; sullo Studio ora risponde qwen4-256k
-    description: 'Qwen4 35B-A3B via Ollama: privato, nessun costo',
+    name: 'Muse Glimmer 1.5',  // 26/12: id «nemotron» tenuto per le scelte salvate; sullo Studio ora risponde muse-glimmer-256k
+    description: 'Muse Glimmer 1.5 30B di Meta via Ollama: privato, nessun costo',
     shortDescription: 'locale sul Mac Studio',
     isLocal: true,
     badge: 'Locale',
   },
   inkling: {
     id: 'inkling',
-    name: 'Inkling 2 Mini',
-    description: 'Inkling 2 Mini via Ollama: privato, nessun costo, di riserva',
+    name: 'Nano',  // id «inkling» tenuto per le scelte salvate; dal 19/12 risponde il Nano (oMLX)
+    description: 'Mistral 5 Nano sul Mac Studio: privato, nessun costo, sempre acceso',
     shortDescription: 'locale sul Mac Studio, rapido',
     isLocal: true,
     badge: 'Locale',
