@@ -223,7 +223,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </h3>
           </div>
           <p className="text-xs text-slate-400 light:text-slate-500 leading-relaxed">
-            Indirizzo dell'endpoint e token Bearer per parlare con i modelli (Muse Glimmer 1.5, Nano, Claude, Argon, GLM 5.3, DeepSeek Flash).
+            Indirizzo dell'endpoint e token Bearer per parlare con i modelli (Muse Glimmer 1.5, Nano, Claude, Argon, GLM 5.4, DeepSeek Flash).
           </p>
 
           <div className="space-y-3">

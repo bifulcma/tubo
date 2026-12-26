@@ -4,10 +4,10 @@
 import { errore, stessaOrigine, utenteDa, consuma } from './_lib.js';
 
 const MODELLI = {
-  nemotron: process.env.MODELLO_NEMOTRON || 'nemotron-3-super',
-  claude: process.env.MODELLO_CLAUDE || 'glm-5.3',
+  nemotron: process.env.MODELLO_NEMOTRON || 'nemotron-3.5-super',
+  claude: process.env.MODELLO_CLAUDE || 'glm-5.4',
   argon: process.env.MODELLO_ARGON || 'deepseek-v4.1-flash',
-  glm: process.env.MODELLO_CLAUDE || 'glm-5.3',
+  glm: process.env.MODELLO_CLAUDE || 'glm-5.4',
   flash: process.env.MODELLO_ARGON || 'deepseek-v4.1-flash',
 };
 const MAX_CARATTERI = 400_000;

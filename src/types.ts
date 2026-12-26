@@ -19,16 +19,16 @@ export function nomeCompletoAi(p: AiProviderConfig): string {
 const AI_FAMIGLIA: Partial<Record<AiProvider, AiProviderConfig>> = {  // TuboF: niente Inkling (è solo sullo Studio)
   nemotron: {
     id: 'nemotron',
-    name: 'Nemotron 3 Super',
-    description: 'NVIDIA Nemotron 3 Super via Ollama Cloud: equilibrato',
+    name: 'Nemotron 3.5 Super',
+    description: 'NVIDIA Nemotron 3.5 Super via Ollama Cloud: equilibrato',
     shortDescription: 'Ollama Cloud, equilibrato',
     isLocal: false,
     badge: 'Cloud',
   },
   claude: {
     id: 'claude',
-    name: 'GLM 5.3',
-    description: 'GLM 5.3 via Ollama Cloud: il più accurato, un po’ più lento',
+    name: 'GLM 5.4',
+    description: 'GLM 5.4 via Ollama Cloud: il più accurato, un po’ più lento',
     shortDescription: 'Ollama Cloud, accurato',
     isLocal: false,
     badge: 'Cloud',
@@ -78,8 +78,8 @@ const AI_TUBO: Record<AiProvider, AiProviderConfig> = {
   },
   glm: {
     id: 'glm',
-    name: 'GLM 5.3',
-    description: 'GLM 5.3 via Ollama Cloud: accurato e veloce',
+    name: 'GLM 5.4',
+    description: 'GLM 5.4 via Ollama Cloud: accurato e veloce',
     shortDescription: 'Ollama Cloud, accurato',
     isLocal: false,
     badge: 'Cloud',
@@ -96,7 +96,7 @@ const AI_TUBO: Record<AiProvider, AiProviderConfig> = {
 
 export const AI_PROVIDERS = { ...(FAMIGLIA ? AI_FAMIGLIA : AI_TUBO) } as Record<AiProvider, AiProviderConfig>;
 
-/** In TuboF, quando entra l'admin con il ponte dello Studio configurato, sblocca i 4 modelli dello Studio più GLM 5.3 e DeepSeek Flash. */
+/** In TuboF, quando entra l'admin con il ponte dello Studio configurato, sblocca i 4 modelli dello Studio più GLM 5.4 e DeepSeek Flash. */
 export function impostaModelliStudio(attivo: boolean): void {
   if (!FAMIGLIA) return;
   const sorgente = (attivo ? AI_TUBO : AI_FAMIGLIA) as Record<AiProvider, AiProviderConfig>;
