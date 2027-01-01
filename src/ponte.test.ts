@@ -211,3 +211,47 @@ describe("trascrizione in attesa dello Studio (TuboF, 04/12)", () => {
       .rejects.toThrow(/Mac Studio/);
   });
 });
+
+describe('linea caduta', () => {
+  const base = { bridgeUrl: 'https://ponte.test', token: 't', provider: 'argon' as const, prompt: 'ciao' };
+  const muto = (testo: string) => new ReadableStream<Uint8Array>({
+    start(c) { c.enqueue(new TextEncoder().encode(testo)); },   // poi resta aperto senza mandare altro
+  });
+
+  it('se il ponte tace troppo a lungo si ferma con un errore chiaro', async () => {
+    const fetchFn = vi.fn(async () => new Response(muto('event: meta\ndata: {}\n\n')));
+    await expect(askBridge({ ...base, fetchFn: fetchFn as any, maxSilenzioMs: 60 })).rejects.toThrow(/linea con lo Studio è caduta/);
+  });
+
+  it('anche se la richiesta non riceve mai risposta', async () => {
+    const fetchFn = vi.fn(() => new Promise<Response>(() => {}));
+    await expect(askBridge({ ...base, fetchFn: fetchFn as any, maxSilenzioMs: 60 })).rejects.toThrow(/linea con lo Studio è caduta/);
+  });
+
+  it('i segnali di vita del ponte tengono aperta un’attesa lunga', async () => {
+    const enc = new TextEncoder();
+    const lento = new ReadableStream<Uint8Array>({
+      async start(c) {
+        for (let i = 0; i < 8; i++) { await new Promise((r) => setTimeout(r, 50)); c.enqueue(enc.encode(': ping\n\n')); }
+        c.enqueue(enc.encode('event: text\ndata: {"t":"ok"}\n\nevent: done\ndata: {}\n\n'));
+      },
+    });
+    const fetchFn = vi.fn(async () => new Response(lento));
+    await expect(askBridge({ ...base, fetchFn: fetchFn as any, maxSilenzioMs: 200 })).resolves.toBe('ok');
+  });
+
+  it('con «done» finisce subito anche se la linea resta aperta', async () => {
+    const fetchFn = vi.fn(async () => new Response(muto('event: text\ndata: {"t":"ecco"}\n\nevent: done\ndata: {}\n\n')));
+    await expect(askBridge({ ...base, fetchFn: fetchFn as any })).resolves.toBe('ecco');
+  });
+
+  it('«Annulla» resta un annullamento, non un errore di linea', async () => {
+    const ctrl = new AbortController();
+    const fetchFn = vi.fn((_u: string, o: RequestInit) => new Promise<Response>((_, no) => {
+      o.signal!.addEventListener('abort', () => no(new DOMException('stop', 'AbortError')));
+    }));
+    const p = askBridge({ ...base, fetchFn: fetchFn as any, signal: ctrl.signal });
+    ctrl.abort();
+    await expect(p).rejects.toMatchObject({ name: 'AbortError' });
+  });
+});

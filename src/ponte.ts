@@ -11,6 +11,8 @@ export interface AskBridgePayload {
   system: string;
   messages: BridgeMessage[];
   web: boolean;
+  /** Seconda richiesta della stessa domanda: se la risposta è già pronta il ponte la ridà subito. */
+  riprova?: true;
 }
 
 export interface AskBridgeOptions {
@@ -26,6 +28,9 @@ export interface AskBridgeOptions {
   onChunk?: (chunk: string) => void;
   /** Se true il ponte può cercare in rete per verificare (default false). */
   web?: boolean;
+  riprova?: boolean;
+  /** Silenzio massimo del ponte prima di considerare caduta la linea (il ponte manda un segnale ogni 15 s). */
+  maxSilenzioMs?: number;
 }
 
 export class BridgeError extends Error {
@@ -42,6 +47,28 @@ export function normalizeBridgeUrl(url: string): string {
   return url.trim().replace(/\/+$/, '');
 }
 
+export const MSG_LINEA_CADUTA = 'La linea con lo Studio è caduta mentre aspettavo la risposta. Tocca «Riprova».';
+
+/**
+ * Chiama `onCaduta` se per `maxMs` non arriva nulla. Al ritorno da una sospensione (iPhone in tasca)
+ * concede altri 20 s, perché i dati già arrivati potrebbero essere ancora da leggere.
+ */
+function sorvegliaLinea(maxMs: number, onCaduta: () => void) {
+  const passo = Math.min(5000, Math.max(10, maxMs / 4));
+  let ultimo = Date.now();
+  let giro = ultimo;
+  const t = setInterval(() => {
+    const ora = Date.now();
+    if (ora - giro > passo + 10000) ultimo = Math.max(ultimo, ora - maxMs + Math.min(20000, maxMs));
+    giro = ora;
+    if (ora - ultimo > maxMs) {
+      clearInterval(t);
+      onCaduta();
+    }
+  }, passo);
+  return { vivo: () => { ultimo = Date.now(); }, ferma: () => clearInterval(t) };
+}
+
 /**
  * Parsifica uno stream Server-Sent Events (SSE) secondo le specifiche del ponte di Tubo:
  * - evento `meta`: metadati iniziali
@@ -52,12 +79,14 @@ export function normalizeBridgeUrl(url: string): string {
  */
 export async function parseBridgeSseStream(
   stream: ReadableStream<Uint8Array>,
-  onChunk?: (chunk: string) => void
+  onChunk?: (chunk: string) => void,
+  onVivo?: () => void
 ): Promise<string> {
   const reader = stream.getReader();
   const decoder = new TextDecoder('utf-8');
   let buffer = '';
   let fullText = '';
+  let finito = false;
 
   let currentEvent = 'message';
   let currentData = '';
@@ -89,6 +118,8 @@ export async function parseBridgeSseStream(
           msg = currentData;
         }
         throw new BridgeError(msg);
+      } else if (currentEvent === 'done') {
+        finito = true;
       }
       // Reset evento
       currentEvent = 'message';
@@ -114,11 +145,12 @@ export async function parseBridgeSseStream(
   };
 
   try {
-    while (true) {
+    while (!finito) {
       const { done, value } = await reader.read();
       if (done) {
         break;
       }
+      onVivo?.();
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split(/\r\n|\r|\n/);
       // L'ultimo elemento potrebbe essere parziale
@@ -134,6 +166,8 @@ export async function parseBridgeSseStream(
       // Forza il flush dell'ultimo blocco se non terminato da linea vuota
       processLine('');
     }
+    // Con «done» la risposta è completa: non si aspetta che la linea si chiuda
+    if (finito) reader.cancel().catch(() => {});
   } finally {
     reader.releaseLock();
   }
@@ -157,6 +191,8 @@ export async function askBridge(options: AskBridgeOptions): Promise<string> {
     fetchFn = fetch,
     onChunk,
     web = false,
+    riprova = false,
+    maxSilenzioMs = 60000,
   } = options;
 
   if (!bridgeUrl) {
@@ -183,6 +219,7 @@ export async function askBridge(options: AskBridgeOptions): Promise<string> {
     system: String(system ?? '').replace(/\0/g, ''),
     messages: payloadMessages,
     web,
+    ...(riprova ? { riprova: true as const } : {}),
   };
 
   const headers: Record<string, string> = {
@@ -193,13 +230,33 @@ export async function askBridge(options: AskBridgeOptions): Promise<string> {
     headers['Authorization'] = `Bearer ${token.trim()}`;
   }
 
+  // La linea può cadere in silenzio (app sospesa, cambio rete): senza un limite si aspetterebbe per sempre.
+  const ctrl = new AbortController();
+  const annulla = () => ctrl.abort();
+  if (signal?.aborted) ctrl.abort();
+  signal?.addEventListener('abort', annulla, { once: true });
+  let segnalaCaduta: (e: Error) => void = () => {};
+  const caduta = new Promise<never>((_, no) => { segnalaCaduta = no; });
+  caduta.catch(() => {});
+  const linea = sorvegliaLinea(maxSilenzioMs, () => {
+    segnalaCaduta(new BridgeError(MSG_LINEA_CADUTA));
+    ctrl.abort();
+  });
+  try {
+    return await Promise.race([chiedi(), caduta]);
+  } finally {
+    linea.ferma();
+    signal?.removeEventListener('abort', annulla);
+  }
+
+  async function chiedi(): Promise<string> {
   let response: Response;
   try {
     response = await fetchFn(endpoint, {
       method: 'POST',
       headers,
       body: JSON.stringify(payload),
-      signal,
+      signal: ctrl.signal,
     });
   } catch (err: any) {
     if (err.name === 'AbortError') {
@@ -230,7 +287,9 @@ export async function askBridge(options: AskBridgeOptions): Promise<string> {
     throw new BridgeError('Il ponte AI ha restituito una risposta senza corpo stream.');
   }
 
-  return parseBridgeSseStream(response.body, onChunk);
+  linea.vivo();
+  return parseBridgeSseStream(response.body, onChunk, linea.vivo);
+  }
 }
 
 

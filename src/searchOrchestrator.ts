@@ -460,8 +460,25 @@ async function askConRiprova(o: Parameters<typeof askBridge>[0]): Promise<string
     return await askBridge(o);
   } catch (e) {
     if (o.signal?.aborted) throw e;
-    return await askBridge(o);
+    await appVisibile(o.signal);
+    // «riprova»: se lo Studio aveva già finito, ridà la risposta pronta invece di rifarla
+    return await askBridge({ ...o, riprova: true });
   }
+}
+
+/** Con l'app in sottofondo la nuova richiesta cadrebbe come la prima: si aspetta che torni davanti. */
+function appVisibile(signal?: AbortSignal): Promise<void> {
+  if (typeof document === 'undefined' || document.visibilityState !== 'hidden') return Promise.resolve();
+  return new Promise((ok) => {
+    const fine = () => {
+      if (document.visibilityState === 'hidden' && !signal?.aborted) return;
+      document.removeEventListener('visibilitychange', fine);
+      signal?.removeEventListener('abort', fine);
+      ok();
+    };
+    document.addEventListener('visibilitychange', fine);
+    signal?.addEventListener('abort', fine);
+  });
 }
 
 // --- Riassunto e commento del voto, preparati quando si apre un video ---
