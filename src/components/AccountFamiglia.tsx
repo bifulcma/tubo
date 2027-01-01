@@ -44,7 +44,7 @@ export function AccountFamiglia() {
             <div className="text-slate-400">{utente.email}</div>
             {utente.ponteStudio && (
               <div className="mt-1 text-xs font-medium text-emerald-400">
-                Collegato al ponte del Mac Studio (Muse Glimmer 1.5, Nano, Claude, Argon + web) e Ollama Cloud (GLM 5.4, DeepSeek Flash)
+                Collegato al ponte del Mac Studio (Muse Glimmer 1.5, Nano, Claude, Argon + web)
               </div>
             )}
           </div>

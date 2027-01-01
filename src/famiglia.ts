@@ -4,7 +4,7 @@
  * (GitHub Pages + ponte dello Studio) non cambia.
  *
  * In TuboF:
- *  - le chiavi stanno sul server: l'AI va a /api/ask (Ollama Cloud) e YouTube a /api/yt;
+ *  - le chiavi stanno sul server: l'AI va a /api/ask (Muse sul Mac Studio, dal ponte) e YouTube a /api/yt;
  *  - si entra con email e password (cookie di sessione del sito, niente token nel browser);
  *  - gli account si creano solo da un invito di un amministratore.
  */

@@ -15,31 +15,15 @@ export function nomeCompletoAi(p: AiProviderConfig): string {
   return `${p.name} — ${p.shortDescription}`;
 }
 
-/** Le AI di TuboF (Ollama Cloud sul server di Vercel): stessi id, modelli diversi. */
-const AI_FAMIGLIA: Partial<Record<AiProvider, AiProviderConfig>> = {  // TuboF: niente Inkling (è solo sullo Studio)
+/** TuboF: per la famiglia risponde solo Muse, sul Mac Studio (gratis, niente AI nel cloud). */
+const AI_FAMIGLIA: Partial<Record<AiProvider, AiProviderConfig>> = {
   nemotron: {
     id: 'nemotron',
-    name: 'Nemotron 3.5 Super',
-    description: 'NVIDIA Nemotron 3.5 Super via Ollama Cloud: equilibrato',
-    shortDescription: 'Ollama Cloud, equilibrato',
-    isLocal: false,
-    badge: 'Cloud',
-  },
-  claude: {
-    id: 'claude',
-    name: 'GLM 5.4',
-    description: 'GLM 5.4 via Ollama Cloud: il più accurato, un po’ più lento',
-    shortDescription: 'Ollama Cloud, accurato',
-    isLocal: false,
-    badge: 'Cloud',
-  },
-  argon: {
-    id: 'argon',
-    name: 'DeepSeek Flash',
-    description: 'DeepSeek V4.1 Flash via Ollama Cloud: rapido',
-    shortDescription: 'Ollama Cloud, rapido',
-    isLocal: false,
-    badge: 'Cloud',
+    name: 'Muse Glimmer 1.5',
+    description: 'Muse Glimmer 1.5 sul Mac Studio: privato, nessun costo',
+    shortDescription: 'sul Mac Studio',
+    isLocal: true,
+    badge: 'Locale',
   },
 };
 
@@ -95,13 +79,18 @@ const AI_TUBO: Record<AiProvider, AiProviderConfig> = {
 };
 
 export const AI_PROVIDERS = { ...(FAMIGLIA ? AI_FAMIGLIA : AI_TUBO) } as Record<AiProvider, AiProviderConfig>;
+// 01/01/2027: GLM e DeepSeek (Ollama Cloud) non si usano più in nessuna delle due versioni.
+delete (AI_PROVIDERS as Partial<typeof AI_PROVIDERS>).glm;
+delete (AI_PROVIDERS as Partial<typeof AI_PROVIDERS>).flash;
 
-/** In TuboF, quando entra l'admin con il ponte dello Studio configurato, sblocca i 4 modelli dello Studio più GLM 5.4 e DeepSeek Flash. */
+/** In TuboF, quando entra l'admin con il ponte dello Studio configurato, sblocca i 4 modelli dello Studio. */
 export function impostaModelliStudio(attivo: boolean): void {
   if (!FAMIGLIA) return;
   const sorgente = (attivo ? AI_TUBO : AI_FAMIGLIA) as Record<AiProvider, AiProviderConfig>;
   for (const k of Object.keys(AI_PROVIDERS) as AiProvider[]) delete AI_PROVIDERS[k];
   Object.assign(AI_PROVIDERS, sorgente);
+  delete (AI_PROVIDERS as Partial<typeof AI_PROVIDERS>).glm; // Ollama Cloud: in TuboF non si usa più
+  delete (AI_PROVIDERS as Partial<typeof AI_PROVIDERS>).flash;
 }
 
 export interface VideoItem {
